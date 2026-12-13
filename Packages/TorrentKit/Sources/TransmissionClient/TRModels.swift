@@ -45,6 +45,11 @@ struct TRSpeedSession: Decodable {
     }
 }
 
+struct TRCommentList: Decodable {
+    struct Item: Decodable { var comment: String? }
+    var torrents: [Item]
+}
+
 struct TRFileList: Decodable {
     struct Item: Decodable {
         struct File: Decodable { var name: String; var length: Int64?; var bytesCompleted: Int64? }

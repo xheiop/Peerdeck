@@ -166,6 +166,7 @@ ZH = {
     'Connection lost': '连接中断',
     'Connection refused': '连接被拒绝',
     'Copy Hash': '拷贝 Hash',
+    'Comment': '注释',
     'Copy Name': '拷贝名称',
     'Couldn’t download the torrent file (%@). The link will be handed to the client, so files can’t be previewed.': '下载种子文件失败（%@），会把链接直接交给下载器去下载，添加前看不到文件',
     'Couldn’t load server settings: %@': '读取服务器配置失败：%@',

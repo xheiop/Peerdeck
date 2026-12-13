@@ -72,6 +72,7 @@ struct FloodTorrent: Sendable, Equatable {
     var hash: String
     var name = ""
     var message = ""
+    var comment = ""
     var status: Set<String> = []
     /// 只有主域名（tldts 的 getDomain），没有完整地址，也没有 passkey
     var trackerDomains: [String] = []
@@ -97,6 +98,7 @@ struct FloodTorrent: Sendable, Equatable {
         self.hash = hash
         name = j["name"] as? String ?? ""
         message = j["message"] as? String ?? ""
+        comment = j["comment"] as? String ?? ""
         status = Set((j["status"] as? [Any] ?? []).compactMap { $0 as? String })
         trackerDomains = (j["trackerURIs"] as? [Any] ?? []).compactMap { $0 as? String }.filter { !$0.isEmpty }
         tags = (j["tags"] as? [Any] ?? []).compactMap { $0 as? String }.filter { !$0.isEmpty }

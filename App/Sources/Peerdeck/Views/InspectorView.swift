@@ -36,6 +36,7 @@ private struct TorrentDetail: View {
     let torrent: Torrent
     @State private var trackers: [Tracker]?
     @State private var trackerError: String?
+    @State private var comment = ""
     @State private var showInfo: Bool
     @State private var showTrackers: Bool
     /// TC_DEBUG_FILES=1 时默认展开（截图用）
@@ -90,6 +91,14 @@ private struct TorrentDetail: View {
                             Button("Set Location…") { model.requestSetLocation([t.ref]) }.controlSize(.small)
                         }
                         kv("Hash", t.infoHashV1, mono: true)
+                        if !comment.isEmpty {
+                            GridRow(alignment: .firstTextBaseline) {
+                                Text("Comment").foregroundStyle(.secondary)
+                                // 链接点了用默认浏览器打开
+                                Text(TorrentComment.linked(comment)).font(.body).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                            }
+                            .font(.callout)
+                        }
                     }
                     .padding(.top, 4)
                 }
@@ -138,6 +147,8 @@ private struct TorrentDetail: View {
         .task(id: t.ref) {
             do { trackers = try await model.trackers(for: t.ref) } catch { trackerError = "\(error)" }
         }
+        // 拿不到就不显示这一行，连接问题上面的 tracker 列表会报
+        .task(id: t.ref) { comment = (try? await model.comment(for: t.ref)) ?? "" }
         // 文件列表展开时才去拿（大种子几百个文件，不展开就不请求）
         .task(id: showFiles) { if showFiles, files == nil { await loadFiles() } }
         // Peers 展开时才轮询

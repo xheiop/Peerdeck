@@ -231,6 +231,11 @@ public actor TransmissionClient: TorrentClient {
         return (list.torrents.first?.trackerStats ?? []).map { $0.model() }
     }
 
+    public func comment(of id: String) async throws -> String {
+        let target = try Self.hashes([id])
+        return try decode(TRCommentList.self, try await call("torrent-get", ["ids": target, "fields": ["id", "comment"]])).torrents.first?.comment ?? ""
+    }
+
     public func files(of id: String) async throws -> [ContentFile] {
         let target = try Self.hashes([id])
         return try decode(TRFileList.self, try await call("torrent-get", ["ids": target, "fields": ["id", "files", "fileStats"]])).model()

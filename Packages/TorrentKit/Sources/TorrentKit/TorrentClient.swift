@@ -26,6 +26,9 @@ public protocol TorrentClient: Actor {
     func perform(_ action: TorrentAction, on ids: [String]) async throws
     func add(_ source: AddSource, options: AddOptions) async throws
     func trackers(of id: String) async throws -> [Tracker]
+    /// 种子的注释（制作种子时写的 comment），没有时是空字符串。
+    /// 不放进同步列表：qB 4.x 的列表里没有，而且只有详情用得到
+    func comment(of id: String) async throws -> String
     /// 种子的文件列表。磁力链接还没拿到元数据时是空的
     func files(of id: String) async throws -> [ContentFile]
     /// 种子当前连着的对端。每次都是全量（qB 也用 rid=0），只在详情打开时轮询

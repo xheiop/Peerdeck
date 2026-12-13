@@ -135,6 +135,11 @@ struct QBTracker: Decodable {
     }
 }
 
+/// torrents/properties 的返回，只取注释
+struct QBProperties: Decodable {
+    var comment: String?
+}
+
 /// torrents/files 的一项。index 字段 webapi 2.8.2 起才有，没有时按数组下标
 struct QBFile: Decodable {
     var index: Int?

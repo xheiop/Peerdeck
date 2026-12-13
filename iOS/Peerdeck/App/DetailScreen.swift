@@ -8,6 +8,7 @@ struct TorrentDetailScreen: View {
     let ref: TorrentRef
     @State private var trackers: [Tracker]?
     @State private var trackerError: String?
+    @State private var comment = ""
     /// TC_DEBUG_FILES=1 时直接打开文件列表（截图用）
     @State private var showFiles = ProcessInfo.processInfo.environment["TC_DEBUG_FILES"] == "1"
     /// TC_DEBUG_PEERS=1 时直接打开 Peers（截图用）
@@ -60,6 +61,8 @@ struct TorrentDetailScreen: View {
             .task(id: ref) {
                 do { trackers = try await model.trackers(for: ref) } catch { trackerError = "\(error)" }
             }
+            // 拿不到就不显示这一行，连接问题下面的 tracker 列表会报
+            .task(id: ref) { comment = (try? await model.comment(for: ref)) ?? "" }
         } else {
             // 删掉以后（或者服务器下线）
             ContentUnavailableView("This torrent is gone", systemImage: "tray")
@@ -138,6 +141,14 @@ struct TorrentDetailScreen: View {
         if t.uploadLimit > 0 { kv(L("Upload Limit"), Fmt.speed(t.uploadLimit), mono: true) }
         kv(L("Save Path"), t.savePath, mono: true, stacked: true)
         kv("Hash", t.infoHashV1, mono: true, stacked: true)
+        if !comment.isEmpty { kv(L("Comment"), commentText, stacked: true) }
+    }
+
+    /// 全局强调色是墨色，链接和正文分不开，所以加下划线
+    private var commentText: AttributedString {
+        var s = TorrentComment.linked(comment)
+        for run in s.runs where run.link != nil { s[run.range].underlineStyle = .single }
+        return s
     }
 
     @ViewBuilder private var trackerRows: some View {
@@ -185,7 +196,11 @@ struct TorrentDetailScreen: View {
     }
 
     /// 键值行：左边灰色键，右边值；长的值（路径、hash）另起一行
-    @ViewBuilder private func kv(_ k: String, _ v: String, mono: Bool = false, stacked: Bool = false) -> some View {
+    private func kv(_ k: String, _ v: String, mono: Bool = false, stacked: Bool = false) -> some View {
+        kv(k, AttributedString(v), mono: mono, stacked: stacked)
+    }
+
+    private func kv(_ k: String, _ v: AttributedString, mono: Bool = false, stacked: Bool = false) -> some View {
         Group {
             if stacked {
                 VStack(alignment: .leading, spacing: 2) {

@@ -284,6 +284,11 @@ public actor QBittorrentClient: TorrentClient {
             .map { $0.model() }
     }
 
+    public func comment(of id: String) async throws -> String {
+        let data = try await get("torrents/properties", [URLQueryItem(name: "hash", value: id)])
+        return try JSONDecoder().decode(QBProperties.self, from: data).comment ?? ""
+    }
+
     public func files(of id: String) async throws -> [ContentFile] {
         let data = try await get("torrents/files", [URLQueryItem(name: "hash", value: id)])
         return try JSONDecoder().decode([QBFile].self, from: data).enumerated().map { $1.model(at: $0) }

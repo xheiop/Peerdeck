@@ -1630,6 +1630,16 @@
         }
       }
     },
+    "Comment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注释"
+          }
+        }
+      }
+    },
     "Confirm Password": {
       "localizations": {
         "zh-Hans": {

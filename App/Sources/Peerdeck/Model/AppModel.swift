@@ -425,6 +425,12 @@ final class AppModel {
         return try await client.trackers(of: ref.id)
     }
 
+    /// 去掉首尾空白的注释；没有注释时是空字符串
+    func comment(for ref: TorrentRef) async throws -> String {
+        guard let client = server(ref.server.rawValue)?.client else { throw ClientError.notConnected }
+        return try await client.comment(of: ref.id).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func files(for ref: TorrentRef) async throws -> [ContentFile] {
         guard let client = server(ref.server.rawValue)?.client else { throw ClientError.notConnected }
         return try await client.files(of: ref.id)

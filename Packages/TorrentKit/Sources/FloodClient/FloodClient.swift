@@ -336,6 +336,11 @@ public actor FloodClient: TorrentClient {
         return urls.enumerated().map { i, url in Tracker(url: url, tier: i, status: status, message: message) }
     }
 
+    /// Flood 的列表里就有注释，详情接口反而没有
+    public func comment(of id: String) async throws -> String {
+        stream?.torrent(id)?.comment ?? ""
+    }
+
     public func files(of id: String) async throws -> [ContentFile] {
         let contents = try await get([FloodContent].self, "api/torrents/\(id)/contents")
         var root: String?
