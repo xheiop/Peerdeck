@@ -9,6 +9,13 @@ and used as its GitHub Release notes.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+### macOS and iOS
+
+- Show a torrent's comment in its details
+- Switch the app language without restarting
+
 ## [0.5.0] - 2026-11-25
 
 ### macOS and iOS
@@ -91,7 +98,8 @@ First preview release.
 - Self-signed HTTPS certificates can be trusted by fingerprint.
 - Passwords are stored in the Keychain.
 
-[Unreleased]: ../../compare/v0.5.0...HEAD
+[Unreleased]: ../../compare/v1.0.0...HEAD
+[1.0.0]: ../../compare/v0.5.0...v1.0.0
 [0.5.0]: ../../compare/v0.4.0...v0.5.0
 [0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
