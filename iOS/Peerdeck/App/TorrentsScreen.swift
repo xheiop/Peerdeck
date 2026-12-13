@@ -168,7 +168,7 @@ struct IOSBanners: View {
                         Image(systemName: "powerplug.portrait").foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(rt.config.name) can’t connect").fontWeight(.semibold)
-                            Text(msg).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            Text(msg.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                         }
                         Spacer()
                         Menu {

@@ -16,7 +16,7 @@ struct InspectorView: View {
                     Section("\(Fmt.torrents(sel.count)) selected") {
                         LabeledContent("Total Size", value: Fmt.bytes(sel.reduce(0) { $0 + $1.totalSize }))
                         LabeledContent("Total Uploaded", value: Fmt.bytes(sel.reduce(0) { $0 + $1.uploaded }))
-                        LabeledContent(String(localized: "Servers", table: "Groups"), value: Set(sel.compactMap { model.server($0.ref.server.rawValue)?.config.name }).sorted().joined(separator: L(", ")))
+                        LabeledContent(L(resource: LocalizedStringResource("Servers", table: "Groups")), value: Set(sel.compactMap { model.server($0.ref.server.rawValue)?.config.name }).sorted().joined(separator: L(", ")))
                         let cross = sel.filter { store.cross[$0.ref] != nil }.count
                         if cross > 0 { LabeledContent(L("Cross-seeds"), value: L("Shares data with \(Fmt.torrents(cross)) elsewhere")) }
                     }
@@ -35,14 +35,14 @@ private struct TorrentDetail: View {
     let model: AppModel
     let torrent: Torrent
     @State private var trackers: [Tracker]?
-    @State private var trackerError: String?
+    @State private var trackerError: LiveText?
     @State private var comment = ""
     @State private var showInfo: Bool
     @State private var showTrackers: Bool
     /// TC_DEBUG_FILES=1 时默认展开（截图用）
     @State private var showFiles = ProcessInfo.processInfo.environment["TC_DEBUG_FILES"] == "1"
     @State private var files: [ContentFile]?
-    @State private var filesError: String?
+    @State private var filesError: LiveText?
     /// TC_DEBUG_PEERS=1 时默认展开（截图用）
     @State private var showPeers = ProcessInfo.processInfo.environment["TC_DEBUG_PEERS"] == "1"
     @State private var peerFeed: PeerFeed
@@ -125,7 +125,7 @@ private struct TorrentDetail: View {
                                 }
                             }
                         } else if let trackerError {
-                            Text(trackerError).foregroundStyle(.secondary)
+                            Text(trackerError.text).foregroundStyle(.secondary)
                         } else {
                             ProgressView().controlSize(.small)
                         }
@@ -145,7 +145,7 @@ private struct TorrentDetail: View {
             .padding(14)
         }
         .task(id: t.ref) {
-            do { trackers = try await model.trackers(for: t.ref) } catch { trackerError = "\(error)" }
+            do { trackers = try await model.trackers(for: t.ref) } catch { trackerError = LiveText("\(error)") }
         }
         // 拿不到就不显示这一行，连接问题上面的 tracker 列表会报
         .task(id: t.ref) { comment = (try? await model.comment(for: t.ref)) ?? "" }
@@ -189,14 +189,14 @@ private struct TorrentDetail: View {
                 }
             }
         } else if let error = peerFeed.error {
-            Text(error).foregroundStyle(.secondary)
+            Text(error.text).foregroundStyle(.secondary)
         } else {
             ProgressView().controlSize(.small)
         }
     }
 
     private func loadFiles() async {
-        do { files = try await model.files(for: torrent.ref); filesError = nil } catch { filesError = "\(error)" }
+        do { files = try await model.files(for: torrent.ref); filesError = nil } catch { filesError = LiveText("\(error)") }
     }
 
     @ViewBuilder private func filesSection(_ t: Torrent) -> some View {
@@ -236,7 +236,7 @@ private struct TorrentDetail: View {
                 }
             }
         } else if let filesError {
-            Text(filesError).foregroundStyle(.secondary)
+            Text(filesError.text).foregroundStyle(.secondary)
         } else {
             ProgressView().controlSize(.small)
         }

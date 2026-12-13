@@ -1,4 +1,5 @@
 import AppKit
+import L10n
 import SwiftUI
 import SyncEngine
 import TorrentKit
@@ -12,6 +13,8 @@ struct TorrentTable: NSViewRepresentable {
     let columnSet: String
     /// 选择变化时触发 updateNSView，把外部改的选择（Esc、调试开关）同步到表格
     let selectionRevision: Int
+    /// 界面语言变了也要触发 updateNSView：表头和单元格的文字不归 SwiftUI 管
+    let locale: Locale
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
@@ -33,6 +36,7 @@ struct TorrentTable: NSViewRepresentable {
         table.menu = c.rowMenu()
         table.headerView?.menu = c.headerMenu()
         c.table = table
+        c.locale = locale
         c.setColumns(columns, set: columnSet)
         model.store.observeUpdates(c) { [weak c] update in c?.apply(update) }
 
@@ -46,6 +50,7 @@ struct TorrentTable: NSViewRepresentable {
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {
         context.coordinator.setColumns(columns, set: columnSet)
+        context.coordinator.setLocale(locale)
         // 放到下一轮 run loop：updateNSView 可能正处在表格自己的代理回调里，直接改选择会重入
         let c = context.coordinator
         DispatchQueue.main.async { c.syncSelection() }
@@ -55,6 +60,7 @@ struct TorrentTable: NSViewRepresentable {
     final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
         let model: AppModel
         weak var table: NSTableView?
+        var locale = L10n.locale
         private var keys: [ColumnKey] = []
         private var set = "normal"
         private var restoringSelection = false
@@ -84,6 +90,18 @@ struct TorrentTable: NSViewRepresentable {
             table.sortDescriptors = [NSSortDescriptor(key: store.sortColumn.rawValue, ascending: store.ascending)]
             settingColumns = false
             table.reloadData()
+        }
+
+        /// 切换语言：只换表头文字、重画可见行，列宽、选中项和滚动位置都不动（右键菜单每次打开时现建）
+        func setLocale(_ new: Locale) {
+            guard new != locale, let table else { return }
+            locale = new
+            for c in table.tableColumns { if let k = ColumnKey(rawValue: c.identifier.rawValue) { c.title = k.title } }
+            table.headerView?.needsDisplay = true
+            // 不只是看得见的：表格会在可见区域外多备几行
+            var rows = IndexSet()
+            table.enumerateAvailableRowViews { _, row in rows.insert(row) }
+            table.reloadData(forRowIndexes: rows, columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
         }
 
         func apply(_ update: TableUpdate) {

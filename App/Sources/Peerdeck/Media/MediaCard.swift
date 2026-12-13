@@ -1,3 +1,4 @@
+import L10n
 import MediaKit
 import SwiftUI
 import TorrentKit
@@ -19,14 +20,14 @@ struct MediaCard: View {
                 case .notVideo: EmptyView()
                 case .loading: loading
                 case .notFound: notFound
-                case .failed(let msg): failed(msg)
+                case .failed(let msg): failed(msg.text)
                 case .found(let entry): card(entry)
                 }
             } else if media.isActive {
                 loading
             }
         }
-        .task(id: media.isActive ? media.signature(of: torrent) : "") {
+        .task(id: media.isActive ? media.signature(of: torrent) + MediaLibrary.language : "") {
             guard media.isActive else { return }
             // mac 上用方向键快速切换选中项时，停下来再查
             try? await Task.sleep(for: .milliseconds(300))
@@ -146,7 +147,7 @@ struct MediaCard: View {
         // 只有一季的剧，TMDB 的季名常常就是剧名
         if let season, !season.name.isEmpty, season.name != d.title { parts.append(season.name) }
         parts += d.genres.prefix(2)
-        if let m = d.runtime { parts.append(Duration.seconds(m * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))) }
+        if let m = d.runtime { parts.append(Duration.seconds(m * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).locale(L10n.locale))) }
         return parts.joined(separator: " · ")
     }
 
@@ -157,7 +158,7 @@ struct MediaCard: View {
             if MediaLibrary.isChineseUI, let search = d.doubanURL { doubanLink(d, fallback: search) }
         }
         .font(.caption)
-        .task(id: d.imdbID) {
+        .task(id: MediaLibrary.isChineseUI ? d.imdbID : nil) {
             guard MediaLibrary.isChineseUI, let imdb = d.imdbID else { return }
             await media.loadDouban(imdbID: imdb, kind: d.kind)
         }
@@ -207,7 +208,7 @@ struct MediaMatchSheet: View {
     @State private var kind: MediaKind = .movie
     @State private var year = ""
     @State private var results: [TMDBSearchResult]?
-    @State private var error: String?
+    @State private var error: LiveText?
     @State private var searching = false
 
     var body: some View {
@@ -273,7 +274,7 @@ struct MediaMatchSheet: View {
         if searching {
             ProgressView().frame(maxWidth: .infinity)
         } else if let error {
-            Text(error).foregroundStyle(.secondary)
+            Text(error.text).foregroundStyle(.secondary)
         } else if let results {
             if results.isEmpty { Text("No results").foregroundStyle(.secondary) }
             ForEach(results) { r in
@@ -314,7 +315,7 @@ struct MediaMatchSheet: View {
                 // 剧集的种子年份常是这一季的年份，不拿来过滤
                 results = try await media.search(q, kind: kind, year: kind == .movie ? Int(year) : nil)
             } catch {
-                self.error = "\(error)"
+                self.error = LiveText("\(error)")
             }
             searching = false
         }

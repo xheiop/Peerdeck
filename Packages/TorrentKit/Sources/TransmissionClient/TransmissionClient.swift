@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 import TorrentKit
 
 /// Transmission RPC 适配器（旧协议，3.x / 4.0 / 4.1 通用）。
@@ -63,12 +64,12 @@ public actor TransmissionClient: TorrentClient {
             case 200:
                 let env = try JSONDecoder().decode(TREnvelopeHeader.self, from: data)
                 guard env.result == "success" else {
-                    throw ClientError.unexpectedResponse("\(method): \(env.result)")
+                    throw ClientError.unexpectedResponse(.verbatim("\(method): \(env.result)"))
                 }
                 return data
             case 409:
                 guard let sid = resp.value(forHTTPHeaderField: "X-Transmission-Session-Id") else {
-                    throw ClientError.unexpectedResponse(String(localized: "409 without a session id"))
+                    throw ClientError.unexpectedResponse("409 without a session id")
                 }
                 if !sessionID.isEmpty, sid != sessionID { needsResync = true }
                 sessionID = sid
@@ -79,12 +80,12 @@ public actor TransmissionClient: TorrentClient {
                 throw ClientError.badCredentials
             case 403:
                 // rpc-whitelist 拦截
-                throw ClientError.unexpectedResponse(String(localized: "403: this IP isn’t in Transmission’s rpc-whitelist"))
+                throw ClientError.unexpectedResponse("403: this IP isn’t in Transmission’s rpc-whitelist")
             default:
                 throw TransportError.http(status: resp.statusCode, body: String(decoding: data, as: UTF8.self))
             }
         }
-        throw ClientError.unexpectedResponse(String(localized: "409 loop"))
+        throw ClientError.unexpectedResponse("409 loop")
     }
 
     private func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
@@ -181,7 +182,7 @@ public actor TransmissionClient: TorrentClient {
     /// 只接受完整的 hash。数字、空数组、"recently-active" 这些在 TR 里都有别的意思，绝不能发出去
     static func hashes(_ ids: [String]) throws -> [String] {
         guard ids.allSatisfy({ $0.count == 40 && $0.allSatisfy(\.isHexDigit) }) else {
-            throw ClientError.unexpectedResponse(String(localized: "Invalid torrent hash"))
+            throw ClientError.unexpectedResponse("Invalid torrent hash")
         }
         return ids
     }
@@ -269,7 +270,7 @@ public actor TransmissionClient: TorrentClient {
     // MARK: - 批量操作
 
     public func setCategory(_ category: String, on ids: [String]) async throws {
-        throw ClientError.unsupported(String(localized: "Transmission has no categories"))
+        throw ClientError.unsupported("Transmission has no categories")
     }
 
     public func updateTags(_ changes: [TagChange]) async throws {
@@ -300,7 +301,7 @@ public actor TransmissionClient: TorrentClient {
         let list = try decode(TRTorrentList.self, try await call("torrent-get", ["ids": target, "fields": ["id", "trackers"]]))
         let trackers = list.torrents.first?.trackers ?? []
         guard trackers.contains(where: { $0.announce == old }) else {
-            throw ClientError.unexpectedResponse(String(localized: "The torrent doesn’t have this tracker: \(old)"))
+            throw ClientError.unexpectedResponse("The torrent doesn’t have this tracker: \(old)")
         }
         if rpcVersion >= 17 {
             // 4.0+：trackerList 整体替换，tier 之间空一行
@@ -330,7 +331,7 @@ public actor TransmissionClient: TorrentClient {
 
     public func setSpeedLimits(_ l: SpeedLimits) async throws {
         guard l.altDownload > 0, l.altUpload > 0 else {
-            throw ClientError.unsupported(String(localized: "Transmission’s alternative limits can’t be unlimited"))
+            throw ClientError.unsupported("Transmission’s alternative limits can’t be unlimited")
         }
         func kb(_ v: Int64) -> Int64 { max(1, v / 1024) }
         var args: [String: Any] = [

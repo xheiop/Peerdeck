@@ -23,6 +23,9 @@ enum DebugSnapshot {
                     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                     print("[Peerdeck] snapshot \(path) \(window.title)")
                 }
+                // 菜单不在窗口里，截不到图，打印标题
+                @MainActor func titles(_ m: NSMenu) -> String { m.delegate?.menuNeedsUpdate?(m); m.update(); return m.items.filter { !$0.isHidden && !$0.isSeparatorItem }.map { $0.title + ($0.submenu.map { " [\(titles($0))]" } ?? "") }.joined(separator: ", ") }
+                print("[Peerdeck] snapshot \(i) 主菜单：\(NSApp.mainMenu.map { titles($0) } ?? "")")
                 fflush(stdout)
                 // 有弹窗时 terminate 会被拦下，调试模式直接退出
                 if i == times.count - 1, env["TC_SNAPSHOT_EXIT"] == "1" { exit(0) }
@@ -55,6 +58,7 @@ private var debugPanels: [NSPanel] = []
 ///   TC_DEBUG_SETUP=1             打开「添加服务器」面板
 ///   TC_DEBUG_RETRACKER_SEL=a=>b、TC_DEBUG_RETRACKER_AT=<秒>  对当前视图前 5 行把 tracker 地址里的 a 换成 b，3 秒后撤销
 ///   TC_DEBUG_APPEARANCE=dark|light  强制深色 / 浅色
+///   TC_DEBUG_LANGUAGE=<秒>:<语言>,…  到点切换界面语言（en|zh-Hans），只换当前显示，不写偏好（偏好和装好的 app 共用）
 ///   TC_HITCH=1                   每 5 秒打印一次主线程最大卡顿
 @MainActor
 enum DebugHooks {
@@ -138,12 +142,17 @@ enum DebugHooks {
                 }
             }
         }
+        for step in (env["TC_DEBUG_LANGUAGE"] ?? "").split(separator: ",") {
+            let parts = step.split(separator: ":").map(String.init)
+            guard parts.count == 2, let t = Double(parts[0]) else { continue }
+            DispatchQueue.main.asyncAfter(deadline: .now() + t) { AppLanguage.show(parts[1]) }
+        }
         if let a = env["TC_DEBUG_APPEARANCE"] { NSApp.appearance = NSAppearance(named: a == "dark" ? .darkAqua : .aqua) }
         if env["TC_DEBUG_MENU"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 let panel = NSPanel(contentRect: NSRect(x: 200, y: 200, width: 340, height: 300), styleMask: [.titled, .utilityWindow], backing: .buffered, defer: false)
                 panel.title = "Menu Bar Panel (Debug)"
-                let host = NSHostingView(rootView: MenuBarContent(model: model))
+                let host = NSHostingView(rootView: MenuBarContent(model: model).followsAppLanguage())
                 panel.contentView = host
                 panel.setContentSize(host.fittingSize)
                 panel.orderFrontRegardless()

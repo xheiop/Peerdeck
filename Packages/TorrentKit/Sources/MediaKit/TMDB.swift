@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 
 /// TMDB（themoviedb.org）API v3 的最小客户端：搜索、详情、校验密钥。
 /// 文档：https://developer.themoviedb.org/docs 。使用条款要求在 app 里注明来源，见 app 的「关于」。
@@ -16,12 +17,12 @@ public enum TMDBError: Error, Equatable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .unauthorized: String(localized: "The TMDB key was rejected")
-        case .rateLimited: String(localized: "TMDB is limiting requests. Try again later.")
-        case .notFound: String(localized: "Not found on TMDB")
+        case .unauthorized: L10n.string("The TMDB key was rejected")
+        case .rateLimited: L10n.string("TMDB is limiting requests. Try again later.")
+        case .notFound: L10n.string("Not found on TMDB")
         case .http(let code): "HTTP \(code)"
         case .network(let msg): msg
-        case .decoding(let msg): String(localized: "Unexpected reply from TMDB: \(msg)")
+        case .decoding(let msg): L10n.string("Unexpected reply from TMDB: \(msg)")
         }
     }
 }

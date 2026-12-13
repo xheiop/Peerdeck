@@ -52,6 +52,7 @@ struct PeerdeckIOSApp: App {
                 .toggleStyle(InkSwitchStyle()) // 开关深色下不能用墨色（白），见 Color.switchOn
                 // magnet: 链接，以及从「文件」或别的 app 打开的 .torrent
                 .onOpenURL { model.handleOpen([$0]) }
+                .followsAppLanguage()
         }
         // 进后台停止轮询，回前台立刻刷新
         .onChange(of: phase) { _, p in model.setForeground(p == .active) }

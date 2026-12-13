@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DebugSnapshot.scheduleIfNeeded()
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) { AppLanguage.refresh() }
+
     func attach(_ model: AppModel) {
         self.model = model
         if !pending.isEmpty {
@@ -38,7 +40,7 @@ struct PeerdeckApp: App {
     init() {
         // 注意：这里不要碰 NSApplication.shared（M0 实测会导致 WindowGroup 不开窗口）
         let env = ProcessInfo.processInfo.environment
-        _ = AppLanguage.atLaunch
+        AppLanguage.refresh()
         let store: any ConfigStore = if let path = env["TC_CONFIG_FILE"] {
             FileConfigStore(url: URL(fileURLWithPath: path))
         } else {
@@ -69,33 +71,36 @@ struct PeerdeckApp: App {
                 .environment(media)
                 .frame(minWidth: 900, minHeight: 500)
                 .onAppear { delegate.attach(model) }
+                .followsAppLanguage()
         }
         .defaultSize(width: 1280, height: 760)
+        // 菜单不在视图树里，拿不到环境里的 locale，文案用 L：切换语言时 Scene 的 body 会重新求值
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About Peerdeck") { AboutPanel.show() }
+                Button(L("About Peerdeck")) { AboutPanel.show() }
                 // 结果在主窗口弹出，所以先把主窗口打开
-                Button("Check for Updates…") {
+                Button(L("Check for Updates…")) {
                     NSApp.activate()
                     model.openMainWindow?()
                     model.checkForUpdates(manual: true)
                 }
             }
             CommandGroup(replacing: .newItem) {
-                Button("Add Torrents…") { model.beginAdd() }.keyboardShortcut("n")
-                Button("Add Server…") { model.sheet = .setup; NSApp.activate(); model.openMainWindow?() }
+                Button(L("Add Torrents…")) { model.beginAdd() }.keyboardShortcut("n")
+                Button(L("Add Server…")) { model.sheet = .setup; NSApp.activate(); model.openMainWindow?() }
             }
         }
 
         Settings {
             SettingsView(model: model)
                 .environment(media)
+                .followsAppLanguage()
         }
 
         MenuBarExtra {
-            MenuBarContent(model: model)
+            MenuBarContent(model: model).followsAppLanguage()
         } label: {
-            MenuBarLabel(model: model)
+            MenuBarLabel(model: model).followsAppLanguage()
         }
         .menuBarExtraStyle(.window)
     }

@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 import MediaKit
 import Observation
 import TorrentKit
@@ -15,7 +16,7 @@ final class MediaLibrary {
         case notVideo
         case loading
         case notFound
-        case failed(String)
+        case failed(LiveText)
         case found(Entry)
     }
 
@@ -41,6 +42,8 @@ final class MediaLibrary {
     let builtInKey: String?
 
     @ObservationIgnored private var cache: Cache
+    /// states 里的资料是哪种语言的。切换语言后重新取，取到之前先留着旧的
+    @ObservationIgnored private var stateLanguages: [String: String] = [:]
     @ObservationIgnored private var inFlight: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var doubanInFlight: Set<String> = []
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -64,7 +67,7 @@ final class MediaLibrary {
     var isActive: Bool { enabled && activeKey != nil }
 
     /// 按当前界面语言取资料
-    static var language: String { Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true ? "zh-CN" : "en-US" }
+    static var language: String { L10n.locale.language.languageCode == .chinese ? "zh-CN" : "en-US" }
     static var isChineseUI: Bool { language == "zh-CN" }
 
     // MARK: 查询
@@ -95,8 +98,12 @@ final class MediaLibrary {
         guard isActive, let key = activeKey else { return }
         let sig = signature(of: t)
         let r = release(of: t)
-        if let s = states[sig], s != .loading { if case .failed = s {} else { return } }
-        if let task = inFlight[sig] { await task.value; return }
+        if let s = states[sig], s != .loading, stateLanguages[sig] == Self.language { if case .failed = s {} else { return } }
+        if let task = inFlight[sig] {
+            await task.value
+            // 等的时候切换了语言：刚取到的是旧语言的，往下再取一次
+            if stateLanguages[sig] == Self.language { return }
+        }
         let manual = cache.matches[sig]?.manual == true
         if !r.looksLikeVideo, !manual { return }
         let task = Task { await self.resolve(sig: sig, release: r, key: key) }
@@ -107,6 +114,7 @@ final class MediaLibrary {
 
     private func resolve(sig: String, release r: ReleaseName, key: String) async {
         let lang = Self.language
+        stateLanguages[sig] = lang
         let client = TMDBClient(credential: key)
         let now = Date()
         var match = cache.matches[sig]
@@ -125,7 +133,7 @@ final class MediaLibrary {
             let details = try await self.details(kind, id: id, client: client, language: lang)
             states[sig] = .found(Entry(details: details, confident: m.confident || m.manual, manual: m.manual, season: r.seasons.flatMap { $0.count == 1 ? $0.lowerBound : nil }))
         } catch {
-            states[sig] = .failed("\(error)")
+            states[sig] = .failed(LiveText("\(error)"))
         }
     }
 
@@ -218,10 +226,10 @@ final class MediaLibrary {
     }
 
     /// 校验并保存用户的密钥。空字符串表示删掉，改用内置的。返回错误说明
-    func saveUserKey(_ key: String) async -> String? {
+    func saveUserKey(_ key: String) async -> LiveText? {
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
         if !k.isEmpty {
-            do { try await TMDBClient(credential: k).verify() } catch { return "\(error)" }
+            do { try await TMDBClient(credential: k).verify() } catch { return LiveText("\(error)") }
         }
         TMDBKeyStore.save(k)
         model.tmdbKey = k
@@ -230,9 +238,9 @@ final class MediaLibrary {
     }
 
     /// 测试当前生效的密钥
-    func testActiveKey() async -> String? {
-        guard let key = activeKey else { return L("No TMDB key") }
-        do { try await TMDBClient(credential: key).verify(); return nil } catch { return "\(error)" }
+    func testActiveKey() async -> LiveText? {
+        guard let key = activeKey else { return LiveText(L("No TMDB key")) }
+        do { try await TMDBClient(credential: key).verify(); return nil } catch { return LiveText("\(error)") }
     }
 
     // MARK: 持久化

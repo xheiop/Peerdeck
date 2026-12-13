@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 
 public enum EndpointSelector {
     public struct Outcome: Sendable {
@@ -33,7 +34,7 @@ public enum EndpointSelector {
                     } catch let e as TransportError {
                         return (i, e)
                     } catch {
-                        return (i, .unreachable(String(describing: error)))
+                        return (i, .unreachable(.verbatim(String(describing: error))))
                     }
                 }
             }

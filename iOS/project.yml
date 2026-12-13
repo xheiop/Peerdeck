@@ -50,6 +50,8 @@ targetTemplates:
       - path: Peerdeck/Shared
     dependencies:
       - package: TorrentKit
+        product: L10n
+      - package: TorrentKit
         product: TorrentKit
       - package: TorrentKit
         product: QBittorrentClient

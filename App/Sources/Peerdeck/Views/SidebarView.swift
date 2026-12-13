@@ -35,7 +35,7 @@ struct SidebarView: View {
                 }
             }
 
-            Section(String(localized: "Servers", table: "Groups")) {
+            Section(L(resource: LocalizedStringResource("Servers", table: "Groups"))) {
                 ForEach(model.servers) { rt in
                     ServerRow(runtime: rt, count: c.servers[rt.id] ?? 0).tag(SidebarItem.server(rt.id))
                 }
@@ -46,7 +46,7 @@ struct SidebarView: View {
                 .selectionDisabled()
             }
 
-            Section(String(localized: "Sites", table: "Groups")) {
+            Section(L(resource: LocalizedStringResource("Sites", table: "Groups"))) {
                 let sites = c.sites.keys.sorted { (c.siteProblems[$0] ?? 0, c.sites[$0] ?? 0) > (c.siteProblems[$1] ?? 0, c.sites[$1] ?? 0) }
                 ForEach(showAllSites ? sites : Array(sites.prefix(8)), id: \.self) { sid in
                     row(model.siteName(sid), "globe", badge: c.siteProblems[sid] ?? 0, count: c.sites[sid] ?? 0).tag(SidebarItem.site(sid))

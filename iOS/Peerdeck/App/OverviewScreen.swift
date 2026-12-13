@@ -26,7 +26,7 @@ struct OverviewScreen: View {
                 .padding(.top, 4)
                 .padding(.bottom, 24)
             }
-            .navigationTitle(String(localized: "Overview", table: "Groups"))
+            .navigationTitle(L(resource: LocalizedStringResource("Overview", table: "Groups")))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

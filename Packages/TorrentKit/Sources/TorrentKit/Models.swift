@@ -481,11 +481,11 @@ public struct Capabilities: OptionSet, Sendable, Hashable {
 /// 种子改名时新名字的检查（TR 改的是磁盘上的顶层文件或目录，所以按文件名规则来，qB 跟着一致）
 public enum TorrentRename {
     /// 新名字不合法时返回原因，合法返回 nil
-    public static func problem(_ name: String) -> String? {
+    public static func problem(_ name: String) -> LocalizedStringResource? {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if n.isEmpty { return String(localized: "The name can’t be empty") }
-        if n.contains("/") || n.contains("\\") { return String(localized: "The name can’t contain / or \\") }
-        if n == "." || n == ".." { return String(localized: "This name isn’t allowed") }
+        if n.isEmpty { return "The name can’t be empty" }
+        if n.contains("/") || n.contains("\\") { return "The name can’t contain / or \\" }
+        if n == "." || n == ".." { return "This name isn’t allowed" }
         return nil
     }
 }

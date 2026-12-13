@@ -34,6 +34,9 @@
         }
       }
     },
+    "%@": {
+      "shouldTranslate": false
+    },
     "%@ (formerly %@)": {
       "localizations": {
         "zh-Hans": {
@@ -352,6 +355,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个在离线的服务器上，没有改"
+          }
+        }
+      }
+    },
+    "%lld bytes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 byte"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bytes"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 字节"
           }
         }
       }
@@ -2350,6 +2381,9 @@
         }
       }
     },
+    "Flood HTTP %@: %@": {
+      "shouldTranslate": false
+    },
     "Flood can’t reach its torrent client (%@)": {
       "localizations": {
         "zh-Hans": {
@@ -4049,16 +4083,6 @@
         }
       }
     },
-    "Quit and reopen Peerdeck to use the new language.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出并重新打开 Peerdeck 后切换到新语言。"
-          }
-        }
-      }
-    },
     "Ratio": {
       "localizations": {
         "zh-Hans": {
@@ -4495,26 +4519,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "必填"
-          }
-        }
-      }
-    },
-    "Restart Now": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "立即重启"
-          }
-        }
-      }
-    },
-    "Restart Peerdeck to use the new language.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重启 Peerdeck 后切换到新语言。"
           }
         }
       }

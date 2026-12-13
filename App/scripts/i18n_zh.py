@@ -623,9 +623,7 @@ ZH = {
     # 界面语言
     "Language": "语言",
     "Same as System": "跟随系统",
-    "Restart Now": "立即重启",
-    "Restart Peerdeck to use the new language.": "重启 Peerdeck 后切换到新语言。",
-    "Quit and reopen Peerdeck to use the new language.": "退出并重新打开 Peerdeck 后切换到新语言。",
+    "%lld bytes": "%lld 字节",
     # 影视信息（TMDB）
     "Cache cleared.": "缓存已清除。",
     "Change Match…": "更改匹配…",
@@ -685,6 +683,7 @@ TABLES = {
 # 英文本身的单复数：键（other 形式）→ {"one": ..., "other": ...}
 PLURAL_EN = {
     '%lld more wordings': {'one': '1 more wording', 'other': '%lld more wordings'},
+    '%lld bytes': {'one': '1 byte', 'other': '%lld bytes'},
     '%lld sites': {'one': '1 site', 'other': '%lld sites'},
     '%lld servers online, download %@, upload %@': {'one': '1 server online, download %@, upload %@', 'other': '%lld servers online, download %@, upload %@'},
     '%lld More Sites': {'one': '1 More Site', 'other': '%lld More Sites'},
@@ -705,6 +704,6 @@ PLURAL_EN = {
 # 不需要翻译的（产品名、协议名、格式串）
 NO_TRANSLATE = {
     'API key', 'IMDb', 'Peerdeck', 'Peers', 'TMDB', 'github.com/xheiop/Peerdeck', 'Tracker', 'Transmission', 'qBittorrent',
-    'SHA256 %@', 'SHA256 %@…', 'https://nas.example.com/qb/',
+    'Flood HTTP %@: %@', 'SHA256 %@', 'SHA256 %@…', 'https://nas.example.com/qb/',
     'http://192.168.1.2:8080', 'http://192.168.1.2:9091',
 }

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import L10n
 import os  // OSAllocatedUnfairLock：Synchronization.Mutex 要 iOS 18，最低支持 iOS 17 所以不用它
 
 /// 访问下载器的一条线路。同一台服务器可以配多条（内网 / 组网 / DDNS / 反代）。
@@ -44,7 +45,7 @@ public struct Endpoint: Sendable, Hashable, Codable {
 
 public enum TransportError: Error, Sendable, Equatable, CustomStringConvertible {
     /// 连不上（DNS、拒绝连接、超时、断网）
-    case unreachable(String)
+    case unreachable(LocalizedStringResource)
     /// 证书不受系统信任，且和已确认的指纹不符。UI 应展示指纹让用户确认。
     case untrustedCertificate(sha256: String)
     /// 被重定向。API 不会重定向，出现这个基本就是反代前面挡了 SSO 登录页。
@@ -55,11 +56,11 @@ public enum TransportError: Error, Sendable, Equatable, CustomStringConvertible 
 
     public var description: String {
         switch self {
-        case .unreachable(let m): String(localized: "Can’t connect: \(m)")
-        case .untrustedCertificate(let fp): String(localized: "Untrusted certificate, SHA256 fingerprint \(fp)")
-        case .redirected(let s, let l): String(localized: "Redirected to \(l) (HTTP \(s)). There may be an SSO login page in front of the proxy, which isn’t supported.")
+        case .unreachable(let m): L10n.string("Can’t connect: \(m)")
+        case .untrustedCertificate(let fp): L10n.string("Untrusted certificate, SHA256 fingerprint \(fp)")
+        case .redirected(let s, let l): L10n.string("Redirected to \(l) (HTTP \(s)). There may be an SSO login page in front of the proxy, which isn’t supported.")
         case .http(let s, let b): "HTTP \(s): \(b.prefix(200))"
-        case .proxyAuthRequired(let r): String(localized: "The reverse proxy requires authentication (realm=\(r)). Check the proxy username and password of the route.")
+        case .proxyAuthRequired(let r): L10n.string("The reverse proxy requires authentication (realm=\(r)). Check the proxy username and password of the route.")
         }
     }
 }
@@ -150,7 +151,7 @@ public final class HTTPTransport: Sendable {
             throw TransportError.unreachable(Self.describe(error))
         }
         guard let http = response as? HTTPURLResponse else {
-            throw TransportError.unreachable(String(localized: "Not an HTTP response"))
+            throw TransportError.unreachable("Not an HTTP response")
         }
         if (300..<400).contains(http.statusCode) {
             throw TransportError.redirected(
@@ -184,7 +185,7 @@ public final class HTTPTransport: Sendable {
             throw TransportError.unreachable(Self.describe(error))
         }
         guard let http = response as? HTTPURLResponse else {
-            throw TransportError.unreachable(String(localized: "Not an HTTP response"))
+            throw TransportError.unreachable("Not an HTTP response")
         }
         if (300..<400).contains(http.statusCode) {
             bytes.task.cancel()
@@ -193,15 +194,15 @@ public final class HTTPTransport: Sendable {
         return (bytes, http)
     }
 
-    private static func describe(_ e: URLError) -> String {
+    private static func describe(_ e: URLError) -> LocalizedStringResource {
         switch e.code {
-        case .timedOut: String(localized: "Timed out")
-        case .cannotFindHost, .dnsLookupFailed: String(localized: "DNS lookup failed")
-        case .cannotConnectToHost: String(localized: "Connection refused")
-        case .notConnectedToInternet: String(localized: "No network connection")
-        case .networkConnectionLost: String(localized: "Connection lost")
-        case .secureConnectionFailed: String(localized: "TLS handshake failed")
-        default: e.localizedDescription
+        case .timedOut: "Timed out"
+        case .cannotFindHost, .dnsLookupFailed: "DNS lookup failed"
+        case .cannotConnectToHost: "Connection refused"
+        case .notConnectedToInternet: "No network connection"
+        case .networkConnectionLost: "Connection lost"
+        case .secureConnectionFailed: "TLS handshake failed"
+        default: .verbatim(e.localizedDescription) // 系统给的，语言在启动时就定了
         }
     }
 }

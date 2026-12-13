@@ -1,6 +1,7 @@
 import CryptoKit
 import FloodClient
 import Foundation
+import L10n
 import MediaKit
 
 func CC_SHA1_shim(_ buf: UnsafeRawBufferPointer, _ out: inout [UInt8]) {
@@ -364,7 +365,7 @@ func ops(_ name: String) async {
         do {
             try await client.setCategory("tc-cat", on: [id])
             let t = try await cur(); ok("分类（不存在时自动创建）", t.category == "tc-cat", t.category)
-        } catch ClientError.unsupported(let m) { ok("分类：按预期不支持", true, m) }
+        } catch ClientError.unsupported(let m) { ok("分类：按预期不支持", true, L10n.string(m)) }
 
         try await client.updateTags([TagChange(id: id, current: [], final: ["tc1", "tc2"])])
         var t = try await cur(); ok("加标签", Set(t.tags) == ["tc1", "tc2"], "\(t.tags)")
@@ -381,7 +382,7 @@ func ops(_ name: String) async {
         do {
             try await client.setLocation("/downloads/tc-nomove", moveFiles: false, on: [id])
             t = try await cur(); ok("只改路径（不移动文件）", t.savePath.hasPrefix("/downloads/tc-nomove"), t.savePath)
-        } catch ClientError.unsupported(let m) { ok("只改路径：按预期不支持", true, m) }
+        } catch ClientError.unsupported(let m) { ok("只改路径：按预期不支持", true, L10n.string(m)) }
 
         let old = "http://pt-a.test:6969/ok/announce", new = "http://pt-b.test:6969/ok/announce"
         try await client.replaceTrackerURL(on: id, from: old, to: new)

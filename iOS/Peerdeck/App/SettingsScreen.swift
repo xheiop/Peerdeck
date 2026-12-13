@@ -7,32 +7,27 @@ struct SettingsScreen: View {
     @State private var path: [String] = []
     /// 设置本身是弹出的面板，再从根视图弹添加服务器会被忽略，所以在这里自己弹
     @State private var adding = false
-    @State private var language = AppLanguage.saved
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack(path: $path) {
             Form {
-                Section(String(localized: "Servers", table: "Groups")) {
+                Section(L(resource: LocalizedStringResource("Servers", table: "Groups"))) {
                     ForEach(model.servers) { rt in
                         NavigationLink(value: rt.id) { ServerRow(runtime: rt, count: model.store.counts.servers[rt.id] ?? 0) }
                     }
                     Button { adding = true } label: { Label("Add Server…", systemImage: "plus.circle") }
                 }
                 Section {
-                    Picker("Language", selection: $language) {
+                    Picker("Language", selection: AppLanguage.selection) {
                         Text("Same as System").tag(AppLanguage.system)
                         ForEach(AppLanguage.allCases.filter { $0 != .system }) { Text(verbatim: $0.nativeName ?? "").tag($0) }
                     }
-                    .onChange(of: language) { _, v in AppLanguage.save(v) }
                     Picker("Refresh interval (foreground)", selection: $model.prefs.refreshForeground) {
                         ForEach([1, 2, 5], id: \.self) { Text("\($0) s").tag($0) }
                     }
                 } header: {
                     Text("General")
-                } footer: {
-                    // iOS 不能自己重启，只能提示
-                    if language != AppLanguage.atLaunch { Text("Quit and reopen Peerdeck to use the new language.") }
                 }
                 Section {
                     NavigationLink("Sites") { IOSSitesScreen(model: model) }
@@ -49,7 +44,8 @@ struct SettingsScreen: View {
                 BackupSection(model: model)
                 AboutSection()
             }
-            .navigationTitle("Settings")
+            // 字面量标题不会随 locale 重画（iOS 26 实测），切换语言时还显示着的页面要用 L()
+            .navigationTitle(L("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: String.self) { id in
                 if let c = model.server(id)?.config { ServerEditScreen(model: model, original: c) } else { EmptyView() }
@@ -70,7 +66,7 @@ struct ServerEditScreen: View {
     let original: ServerConfig
     @State private var config: ServerConfig
     @State private var useAPIKey: Bool
-    @State private var results: [URL: String] = [:]
+    @State private var results: [URL: LiveText] = [:]
     @State private var testing = false
     @State private var confirmDelete = false
     @Environment(\.dismiss) private var dismiss
@@ -90,7 +86,7 @@ struct ServerEditScreen: View {
             if case .failed(let msg) = runtime?.status {
                 Section {
                     Label("Can’t connect", systemImage: "powerplug.portrait").font(.headline)
-                    Text(msg).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                    Text(msg.text).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
                 }
             }
             Section {
@@ -149,7 +145,7 @@ struct ServerEditScreen: View {
             TextField("Address", text: Binding(get: { ep.baseURL.absoluteString }, set: { if let u = URL(string: $0) { config.endpoints[i].baseURL = u } }))
                 .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(.callout.monospaced())
-            if let r = results[ep.baseURL] { Text(r).font(.caption).foregroundStyle(.secondary) }
+            if let r = results[ep.baseURL] { Text(r.text).font(.caption).foregroundStyle(.secondary) }
             DisclosureGroup("Advanced") {
                 TextField("Proxy username", text: Binding(get: { ep.proxyAuth?.username ?? "" }, set: { setProxy(i, user: $0, pass: ep.proxyAuth?.password ?? "") }))
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -197,15 +193,15 @@ struct ServerEditScreen: View {
         for ep in c.endpoints {
             let start = ContinuousClock.now
             let outcome = await EndpointSelector.select([ep], probePath: c.probePath)
-            if let (_, fp) = outcome.untrusted.first { results[ep.baseURL] = L("🔒 Certificate needs review \(fp.prefix(8))"); continue }
-            guard outcome.selected != nil else { results[ep.baseURL] = "✗ " + (outcome.failures.values.first.map { "\($0)" } ?? L("Unreachable")); continue }
+            if let (_, fp) = outcome.untrusted.first { results[ep.baseURL] = LiveText(L("🔒 Certificate needs review \(fp.prefix(8))")); continue }
+            guard outcome.selected != nil else { results[ep.baseURL] = LiveText("✗ " + (outcome.failures.values.first.map { "\($0)" } ?? L("Unreachable"))); continue }
             let client = c.makeClient(ep)
             do {
                 _ = try await client.connect()
                 let ms = (ContinuousClock.now - start).components
-                results[ep.baseURL] = "✓ \(ms.seconds * 1000 + ms.attoseconds / 1_000_000_000_000_000) ms"
+                results[ep.baseURL] = LiveText("✓ \(ms.seconds * 1000 + ms.attoseconds / 1_000_000_000_000_000) ms")
             } catch {
-                results[ep.baseURL] = "✗ \(error)"
+                results[ep.baseURL] = LiveText("✗ \(error)")
             }
         }
         testing = false
@@ -233,7 +229,7 @@ struct IOSSitesScreen: View {
                 }
             }
         }
-        .navigationTitle(String(localized: "Sites", table: "Groups"))
+        .navigationTitle(L(resource: LocalizedStringResource("Sites", table: "Groups")))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

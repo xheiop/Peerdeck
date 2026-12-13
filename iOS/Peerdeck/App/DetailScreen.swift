@@ -7,7 +7,7 @@ struct TorrentDetailScreen: View {
     let model: AppModel
     let ref: TorrentRef
     @State private var trackers: [Tracker]?
-    @State private var trackerError: String?
+    @State private var trackerError: LiveText?
     @State private var comment = ""
     /// TC_DEBUG_FILES=1 时直接打开文件列表（截图用）
     @State private var showFiles = ProcessInfo.processInfo.environment["TC_DEBUG_FILES"] == "1"
@@ -59,7 +59,7 @@ struct TorrentDetailScreen: View {
             .navigationDestination(isPresented: $showFiles) { FilesScreen(model: model, torrent: t) }
             .navigationDestination(isPresented: $showPeers) { PeersScreen(model: model, torrent: t) }
             .task(id: ref) {
-                do { trackers = try await model.trackers(for: ref) } catch { trackerError = "\(error)" }
+                do { trackers = try await model.trackers(for: ref) } catch { trackerError = LiveText("\(error)") }
             }
             // 拿不到就不显示这一行，连接问题下面的 tracker 列表会报
             .task(id: ref) { comment = (try? await model.comment(for: ref)) ?? "" }
@@ -167,7 +167,7 @@ struct TorrentDetailScreen: View {
                 .padding(.horizontal, 20).padding(.vertical, 9)
             }
         } else if let trackerError {
-            Text(trackerError).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 20)
+            Text(trackerError.text).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 20)
         } else {
             ProgressView().padding(.horizontal, 20)
         }
@@ -232,7 +232,7 @@ struct FilesScreen: View {
     let model: AppModel
     let torrent: Torrent
     @State private var files: [ContentFile]?
-    @State private var error: String?
+    @State private var error: LiveText?
 
     var body: some View {
         Group {
@@ -243,7 +243,7 @@ struct FilesScreen: View {
                     list(files)
                 }
             } else if let error {
-                ContentUnavailableView(error, systemImage: "exclamationmark.triangle")
+                ContentUnavailableView(error.text, systemImage: "exclamationmark.triangle")
             } else {
                 ProgressView()
             }
@@ -308,7 +308,7 @@ struct FilesScreen: View {
     }
 
     private func load() async {
-        do { files = try await model.files(for: torrent.ref); error = nil } catch { self.error = "\(error)" }
+        do { files = try await model.files(for: torrent.ref); error = nil } catch { self.error = LiveText("\(error)") }
     }
 
     /// 先改本地显示，再读回服务器上的实际值

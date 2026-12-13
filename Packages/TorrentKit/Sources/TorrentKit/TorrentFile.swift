@@ -17,12 +17,12 @@ public struct TorrentFile: Sendable, Equatable {
     /// v1 infohash（info 字典原始字节的 SHA1，小写 hex）
     public var infoHashV1: String
 
-    public enum ParseError: Error, Equatable { case invalid(String) }
+    public enum ParseError: Error, Equatable { case invalid(LocalizedStringResource) }
 
     public static func parse(_ data: Data) throws -> TorrentFile {
         var p = Parser(bytes: [UInt8](data))
-        guard case .dict(let top) = try p.value() else { throw ParseError.invalid(String(localized: "Top level isn’t a dictionary")) }
-        guard case .dict(let info)? = top["info"], let range = p.infoRange else { throw ParseError.invalid(String(localized: "Missing info dictionary")) }
+        guard case .dict(let top) = try p.value() else { throw ParseError.invalid("Top level isn’t a dictionary") }
+        guard case .dict(let info)? = top["info"], let range = p.infoRange else { throw ParseError.invalid("Missing info dictionary") }
         let hash = Insecure.SHA1.hash(data: Data(p.bytes[range])).map { String(format: "%02x", $0) }.joined()
         let name = info["name.utf-8"]?.string ?? info["name"]?.string ?? ""
         var files: [Entry] = []
@@ -62,10 +62,10 @@ public struct TorrentFile: Sendable, Equatable {
         init(bytes: [UInt8]) { self.bytes = bytes }
 
         mutating func value() throws -> Value {
-            guard i < bytes.count else { throw ParseError.invalid(String(localized: "Incomplete data")) }
+            guard i < bytes.count else { throw ParseError.invalid("Incomplete data") }
             depth += 1
             defer { depth -= 1 }
-            guard depth < 64 else { throw ParseError.invalid(String(localized: "Nested too deeply")) }
+            guard depth < 64 else { throw ParseError.invalid("Nested too deeply") }
             switch bytes[i] {
             case UInt8(ascii: "i"):
                 i += 1
@@ -81,7 +81,7 @@ public struct TorrentFile: Sendable, Equatable {
                 i += 1
                 var out: [String: Value] = [:]
                 while i < bytes.count, bytes[i] != UInt8(ascii: "e") {
-                    guard case .bytes(let kb) = try value() else { throw ParseError.invalid(String(localized: "Dictionary key isn’t a string")) }
+                    guard case .bytes(let kb) = try value() else { throw ParseError.invalid("Dictionary key isn’t a string") }
                     let key = String(decoding: kb, as: UTF8.self)
                     let start = i
                     let v = try value()
@@ -92,18 +92,18 @@ public struct TorrentFile: Sendable, Equatable {
                 return .dict(out)
             case UInt8(ascii: "0")...UInt8(ascii: "9"):
                 let len = Int(try number(until: UInt8(ascii: ":")))
-                guard len >= 0, i + len <= bytes.count else { throw ParseError.invalid(String(localized: "String length out of range")) }
+                guard len >= 0, i + len <= bytes.count else { throw ParseError.invalid("String length out of range") }
                 defer { i += len }
                 return .bytes(Array(bytes[i..<(i + len)]))
             default:
-                throw ParseError.invalid(String(localized: "Unrecognized byte \(bytes[i])"))
+                throw ParseError.invalid("Unrecognized byte \(bytes[i])")
             }
         }
 
         mutating func number(until end: UInt8) throws -> Int64 {
             let start = i
             while i < bytes.count, bytes[i] != end { i += 1 }
-            guard i < bytes.count, let n = Int64(String(decoding: bytes[start..<i], as: UTF8.self)) else { throw ParseError.invalid(String(localized: "Malformed number")) }
+            guard i < bytes.count, let n = Int64(String(decoding: bytes[start..<i], as: UTF8.self)) else { throw ParseError.invalid("Malformed number") }
             i += 1
             return n
         }

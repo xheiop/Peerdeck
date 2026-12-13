@@ -97,7 +97,7 @@ struct IOSTabs: View {
     private var tabs: some View {
         if #available(iOS 18.0, *) {
             TabView(selection: $model.selectedTab) {
-                Tab(String(localized: "Overview", table: "Groups"), systemImage: "list.bullet.rectangle", value: "overview") {
+                Tab(L(resource: LocalizedStringResource("Overview", table: "Groups")), systemImage: "list.bullet.rectangle", value: "overview") {
                     OverviewScreen(model: model)
                 }
                 Tab("Torrents", systemImage: "arrow.up.arrow.down", value: "torrents") {
@@ -106,7 +106,7 @@ struct IOSTabs: View {
                 Tab("Sites", systemImage: "globe", value: "sites") {
                     SitesScreen(model: model)
                 }
-                Tab(String(localized: "Servers", table: "Groups"), systemImage: "server.rack", value: "servers") {
+                Tab(L(resource: LocalizedStringResource("Servers", table: "Groups")), systemImage: "server.rack", value: "servers") {
                     ServersScreen(model: model)
                 }
                 Tab(value: "search", role: .search) {
@@ -116,7 +116,7 @@ struct IOSTabs: View {
         } else {
             TabView(selection: $model.selectedTab) {
                 OverviewScreen(model: model)
-                    .tabItem { Label(String(localized: "Overview", table: "Groups"), systemImage: "list.bullet.rectangle") }
+                    .tabItem { Label(L(resource: LocalizedStringResource("Overview", table: "Groups")), systemImage: "list.bullet.rectangle") }
                     .tag("overview")
                 TorrentsScreen(model: model)
                     .tabItem { Label("Torrents", systemImage: "arrow.up.arrow.down") }
@@ -125,7 +125,7 @@ struct IOSTabs: View {
                     .tabItem { Label("Sites", systemImage: "globe") }
                     .tag("sites")
                 ServersScreen(model: model)
-                    .tabItem { Label(String(localized: "Servers", table: "Groups"), systemImage: "server.rack") }
+                    .tabItem { Label(L(resource: LocalizedStringResource("Servers", table: "Groups")), systemImage: "server.rack") }
                     .tag("servers")
                 TorrentsScreen(model: model, searchTab: true)
                     .tabItem { Label("Search", systemImage: "magnifyingglass") }

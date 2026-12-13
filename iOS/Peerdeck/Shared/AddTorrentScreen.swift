@@ -84,12 +84,13 @@ struct AddTorrentScreen: View {
                     Section { Label(e, systemImage: "exclamationmark.circle").font(.callout).textSelection(.enabled) }
                 }
             }
-            .navigationTitle("Add Torrents")
+            // 导航栏里的文案用 L()：分享扩展里工具栏拿不到环境里的 locale，字面量的单复数会变成英文（实测）
+            .navigationTitle(L("Add Torrents"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { finish(false) } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { finish(false) } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(draft.validCount > 0 ? "Add \(draft.validCount) Torrents" : "Add") {
+                    Button(draft.validCount > 0 ? L("Add \(draft.validCount) Torrents") : L("Add")) {
                         Task { if await draft.submit() { finish(true) } }
                     }
                     .disabled(draft.validCount == 0 || draft.parsing || draft.busy)

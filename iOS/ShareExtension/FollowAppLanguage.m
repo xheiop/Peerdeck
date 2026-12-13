@@ -13,6 +13,8 @@ __attribute__((constructor)) static void PDFollowAppLanguage(void) {
         if (lang.length == 0) return;
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         NSMutableDictionary *args = [[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
+        // 留着系统的列表：进程被重用、app 又改回跟随系统时要用（AppLanguage.followApp）
+        if (args[@"AppleLanguages"]) args[@"PDSystemLanguages"] = args[@"AppleLanguages"];
         args[@"AppleLanguages"] = @[lang];
         [defaults removeVolatileDomainForName:NSArgumentDomain];
         [defaults setVolatileDomain:args forName:NSArgumentDomain];

@@ -21,7 +21,7 @@ struct BannersView: View {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(rt.config.name) can’t connect").fontWeight(.semibold)
-                            Text(msg).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            Text(msg.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                         }
                         Spacer()
                         Button("Retry") { rt.start() }

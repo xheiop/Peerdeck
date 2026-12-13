@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 import TorrentKit
 
 /// qBittorrent WebUI API v2 适配器。
@@ -45,7 +46,7 @@ public actor QBittorrentClient: TorrentClient {
         let version = try await string("app/version")
         let api = try await string("app/webapiVersion")
         guard let apiVer = SemVer(parsing: api) else {
-            throw ClientError.unexpectedResponse("webapiVersion: \(api)")
+            throw ClientError.unexpectedResponse(.verbatim("webapiVersion: \(api)"))
         }
         var caps: Capabilities = [.categories, .tags]
         caps.insert(.renameTorrent) // torrents/rename：webapi 2.0 起就有，只改显示名
@@ -71,7 +72,7 @@ public actor QBittorrentClient: TorrentClient {
         case 200, 204:
             if body == "Fails." { throw ClientError.badCredentials }
             guard let c = Self.sessionCookie(resp) else {
-                throw ClientError.unexpectedResponse(String(localized: "Logged in but got no session cookie"))
+                throw ClientError.unexpectedResponse("Logged in but got no session cookie")
             }
             cookie = c
         case 401:
@@ -131,7 +132,7 @@ public actor QBittorrentClient: TorrentClient {
                 throw TransportError.http(status: resp.statusCode, body: String(decoding: data, as: UTF8.self))
             }
         }
-        throw ClientError.unexpectedResponse(String(localized: "Still 403 after logging in again"))
+        throw ClientError.unexpectedResponse("Still 403 after logging in again")
     }
 
     private func get(_ path: String, _ query: [URLQueryItem] = []) async throws -> Data {
@@ -270,10 +271,10 @@ public actor QBittorrentClient: TorrentClient {
         // 4.x 回 "Ok." / "Fails."；5.3 回 JSON（success_count / failure_count）
         let text = String(decoding: data, as: UTF8.self)
         if text.trimmingCharacters(in: .whitespacesAndNewlines) == "Fails." {
-            throw ClientError.unexpectedResponse(String(localized: "Adding failed"))
+            throw ClientError.unexpectedResponse("Adding failed")
         }
         if let r = try? JSONDecoder().decode(QBAddResult.self, from: data), r.failure_count ?? 0 > 0 {
-            throw ClientError.unexpectedResponse(String(localized: "\(r.failure_count ?? 0) failed to add"))
+            throw ClientError.unexpectedResponse("\(r.failure_count ?? 0) failed to add")
         }
     }
 
@@ -312,7 +313,7 @@ public actor QBittorrentClient: TorrentClient {
         case .skip: "0"
         case .normal: "1"
         case .high: "6"
-        case .low: throw ClientError.unsupported(String(localized: "qBittorrent has no low file priority"))
+        case .low: throw ClientError.unsupported("qBittorrent has no low file priority")
         }
         try await post("torrents/filePrio", ["hash": id, "id": indices.map(String.init).joined(separator: "|"), "priority": value])
     }
@@ -350,7 +351,7 @@ public actor QBittorrentClient: TorrentClient {
     }
 
     public func setLocation(_ path: String, moveFiles: Bool, on ids: [String]) async throws {
-        guard moveFiles else { throw ClientError.unsupported(String(localized: "qBittorrent always moves files when changing the save path")) }
+        guard moveFiles else { throw ClientError.unsupported("qBittorrent always moves files when changing the save path") }
         guard !ids.isEmpty else { return }
         try await post("torrents/setLocation", ["hashes": ids.joined(separator: "|"), "location": path])
     }

@@ -6,10 +6,10 @@ struct SettingsView: View {
 
     var body: some View {
         TabView(selection: $model.settingsTab) {
-            ServersTab(model: model).tabItem { Label(String(localized: "Servers", table: "Groups"), systemImage: "server.rack") }.tag("servers")
+            ServersTab(model: model).tabItem { Label(L(resource: LocalizedStringResource("Servers", table: "Groups")), systemImage: "server.rack") }.tag("servers")
             GeneralTab(model: model).tabItem { Label("General", systemImage: "gearshape") }.tag("general")
             NotifyTab(model: model).tabItem { Label("Notifications", systemImage: "bell") }.tag("notify")
-            SitesTab(model: model).tabItem { Label(String(localized: "Sites", table: "Groups"), systemImage: "globe") }.tag("sites")
+            SitesTab(model: model).tabItem { Label(L(resource: LocalizedStringResource("Sites", table: "Groups")), systemImage: "globe") }.tag("sites")
             AboutTab().tabItem { Label("About", systemImage: "info.circle") }.tag("about")
         }
         .frame(width: 820, height: 580)
@@ -77,7 +77,7 @@ private struct ServerEditor: View {
     let onSave: (ServerConfig) -> Void
     let onDelete: () -> Void
     @State private var config: ServerConfig
-    @State private var results: [URL: String] = [:]
+    @State private var results: [URL: LiveText] = [:]
     @State private var testing = false
     @State private var confirmDelete = false
     @State private var useAPIKey: Bool
@@ -105,7 +105,7 @@ private struct ServerEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                if case .failed(let msg) = runtime?.status { trouble(msg) }
+                if case .failed(let msg) = runtime?.status { trouble(msg.text) }
                 Section {
                     TextField("Name", text: $config.name)
                     if isNew {
@@ -211,7 +211,7 @@ private struct ServerEditor: View {
                 .labelsHidden().frame(width: 80)
                 TextField("Address", text: Binding(get: { ep.baseURL.absoluteString }, set: { if let u = URL(string: $0) { config.endpoints[i].baseURL = u } }))
                     .labelsHidden()
-                if let r = results[ep.baseURL] { Text(r).font(.caption).lineLimit(1).frame(maxWidth: 160, alignment: .trailing) }
+                if let r = results[ep.baseURL] { Text(r.text).font(.caption).lineLimit(1).frame(maxWidth: 160, alignment: .trailing) }
                 Button("Advanced") { if expanded.contains(i) { expanded.remove(i) } else { expanded.insert(i) } }.controlSize(.small)
                 Button { config.endpoints.remove(at: i); expanded.remove(i) } label: { Image(systemName: "trash") }
                     .buttonStyle(.borderless).disabled(config.endpoints.count == 1)
@@ -271,15 +271,15 @@ private struct ServerEditor: View {
         for ep in c.endpoints {
             let start = ContinuousClock.now
             let outcome = await EndpointSelector.select([ep], probePath: c.probePath)
-            if let (_, fp) = outcome.untrusted.first { results[ep.baseURL] = L("🔒 Certificate needs review \(fp.prefix(8))"); continue }
-            guard outcome.selected != nil else { results[ep.baseURL] = "✗ " + (outcome.failures.values.first.map { "\($0)" } ?? L("Unreachable")); continue }
+            if let (_, fp) = outcome.untrusted.first { results[ep.baseURL] = LiveText(L("🔒 Certificate needs review \(fp.prefix(8))")); continue }
+            guard outcome.selected != nil else { results[ep.baseURL] = LiveText("✗ " + (outcome.failures.values.first.map { "\($0)" } ?? L("Unreachable"))); continue }
             let client = c.makeClient(ep)
             do {
                 _ = try await client.connect()
                 let ms = (ContinuousClock.now - start).components
-                results[ep.baseURL] = "✓ \(ms.seconds * 1000 + ms.attoseconds / 1_000_000_000_000_000) ms"
+                results[ep.baseURL] = LiveText("✓ \(ms.seconds * 1000 + ms.attoseconds / 1_000_000_000_000_000) ms")
             } catch {
-                results[ep.baseURL] = "✗ \(error)"
+                results[ep.baseURL] = LiveText("✗ \(error)")
             }
         }
         testing = false
@@ -317,35 +317,11 @@ private struct GeneralTab: View {
     }
 }
 
-/// 界面语言。写进 app 的 AppleLanguages，重启后生效，所以改了以后给个「立即重启」
 private struct LanguageRow: View {
-    @State private var language = AppLanguage.saved
-
     var body: some View {
-        Picker("Language", selection: $language) {
+        Picker("Language", selection: AppLanguage.selection) {
             Text("Same as System").tag(AppLanguage.system)
             ForEach(AppLanguage.allCases.filter { $0 != .system }) { Text(verbatim: $0.nativeName ?? "").tag($0) }
-        }
-        .onChange(of: language) { _, v in AppLanguage.save(v) }
-        if language != AppLanguage.atLaunch {
-            LabeledContent {
-                Button("Restart Now") { relaunch() }
-            } label: {
-                Text("Restart Peerdeck to use the new language.").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    /// 等自己退出后再用 open 重新打开（直接 open 会被 LaunchServices 当成激活已在运行的这个）
-    private func relaunch() {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open \"$0\"", Bundle.main.bundlePath]
-        do {
-            try p.run()
-            NSApp.terminate(nil)
-        } catch {
-            Log.info("重启失败：\(error)")
         }
     }
 }
@@ -390,7 +366,7 @@ private struct SitesTab: View {
     var body: some View {
         let counts = model.store.counts.sites
         Form {
-            Section(String(localized: "Sites", table: "Groups")) {
+            Section(L(resource: LocalizedStringResource("Sites", table: "Groups"))) {
                 ForEach($model.prefs.sites) { $site in
                     if counts[site.id] != nil {
                         HStack {

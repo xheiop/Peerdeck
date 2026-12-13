@@ -84,7 +84,7 @@ struct TorrentTableView: UIViewRepresentable {
         func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
             let cell = tableView.dequeueReusableCell(withIdentifier: "row", for: indexPath)
             if let ref = ref(indexPath), let t = store.torrent(ref) {
-                cell.contentConfiguration = UIHostingConfiguration { TorrentRow(model: model, torrent: t, problemLayout: problemLayout) }
+                cell.contentConfiguration = UIHostingConfiguration { TorrentRow(model: model, torrent: t, problemLayout: problemLayout).followsAppLanguage() }
                     .margins(.vertical, 8)
             }
             return cell

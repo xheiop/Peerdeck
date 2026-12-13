@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 import TorrentKit
 
 /// Flood（jesec/flood 4.x）适配器。接口以 v4.16.4 源码为准。
@@ -55,7 +56,7 @@ public actor FloodClient: TorrentClient {
         case 200:
             guard json?["success"] as? Bool == true else { throw Self.notFlood() }
             guard let token = Self.jwt(resp.value(forHTTPHeaderField: "Set-Cookie")) else {
-                throw ClientError.unexpectedResponse(String(localized: "Flood didn’t return a session cookie"))
+                throw ClientError.unexpectedResponse("Flood didn’t return a session cookie")
             }
             cookie = token
         case 401:
@@ -64,7 +65,7 @@ public actor FloodClient: TorrentClient {
             // 还没建过账号时也是 401。verify 有限流，只在这里才查
             if let (body, _) = try? await transport.send(transport.request("api/auth/verify")),
                let verify = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any], verify["initialUser"] as? Bool == true {
-                throw ClientError.unexpectedResponse(String(localized: "Flood has no account yet. Finish its setup in the web UI first."))
+                throw ClientError.unexpectedResponse("Flood has no account yet. Finish its setup in the web UI first.")
             }
             throw ClientError.badCredentials
         case 404, 405:
@@ -75,7 +76,7 @@ public actor FloodClient: TorrentClient {
     }
 
     private static func notFlood() -> ClientError {
-        .unexpectedResponse(String(localized: "This doesn’t look like Flood. Check the address and its base path."))
+        .unexpectedResponse("This doesn’t look like Flood. Check the address and its base path.")
     }
 
     /// "jwt=xxx; Path=/; HttpOnly" → "jwt=xxx"
@@ -87,22 +88,22 @@ public actor FloodClient: TorrentClient {
 
     static func failure(_ data: Data, _ resp: HTTPURLResponse) -> any Error {
         if resp.statusCode == 403, let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], json["code"] as? String == "EACCES" {
-            return ClientError.unexpectedResponse(String(localized: "Flood isn’t allowed to use this path (see its allowedpath option)"))
+            return ClientError.unexpectedResponse("Flood isn’t allowed to use this path (see its allowedpath option)")
         }
         if resp.statusCode == 429 {
             // 不能用 .ipBanned：那会停止自动重连，而限流过几分钟就解除
-            return ClientError.unexpectedResponse(String(localized: "Flood is rate limiting requests; try again in a few minutes"))
+            return ClientError.unexpectedResponse("Flood is rate limiting requests; try again in a few minutes")
         }
         if let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let m = json["message"] as? String {
             // 很多后端错误 Flood 是 throw new Error()，message 是空的
-            let reason = m.isEmpty ? String(localized: "Flood gave no reason; check its log") : String(m.prefix(200))
-            return ClientError.unexpectedResponse("Flood HTTP \(resp.statusCode): \(reason)")
+            let reason: LocalizedStringResource = m.isEmpty ? "Flood gave no reason; check its log" : .verbatim(String(m.prefix(200)))
+            return ClientError.unexpectedResponse("Flood HTTP \(String(resp.statusCode)): \(reason)")
         }
         return TransportError.http(status: resp.statusCode, body: String(decoding: data, as: UTF8.self))
     }
 
     private static func sessionRejected() -> ClientError {
-        .unexpectedResponse(String(localized: "Flood rejected the session right after login"))
+        .unexpectedResponse("Flood rejected the session right after login")
     }
 
     /// 带会话发请求；401 时重新登录一次
@@ -133,7 +134,7 @@ public actor FloodClient: TorrentClient {
     private func get<T: Decodable>(_ type: T.Type, _ path: String) async throws -> T {
         let (data, _) = try await call(path)
         guard let v = try? JSONDecoder().decode(T.self, from: data) else {
-            throw ClientError.unexpectedResponse(path)
+            throw ClientError.unexpectedResponse(.verbatim(path))
         }
         return v
     }
@@ -146,9 +147,9 @@ public actor FloodClient: TorrentClient {
         do {
             _ = try await call("api/client/connection-test")
         } catch ClientError.unexpectedResponse(let reason) {
-            throw ClientError.unexpectedResponse(String(localized: "Flood can’t reach its torrent client (\(reason))"))
+            throw ClientError.unexpectedResponse("Flood can’t reach its torrent client (\(reason))")
         } catch TransportError.http(let status, _) where status >= 500 {
-            throw ClientError.unexpectedResponse(String(localized: "Flood can’t reach its torrent client (\("HTTP \(status)"))"))
+            throw ClientError.unexpectedResponse("Flood can’t reach its torrent client (\("HTTP \(status)"))")
         }
         let settings = try await get(FloodSettings.self, "api/client/settings")
         backend = FloodBackend.detect(settings)
@@ -214,17 +215,17 @@ public actor FloodClient: TorrentClient {
             let st = s.status
             if let since = st.disconnectedSince, ContinuousClock.now - since > Self.disconnectGrace {
                 stream = nil
-                throw ClientError.unexpectedResponse(String(localized: "Flood lost the connection to its torrent client"))
+                throw ClientError.unexpectedResponse("Flood lost the connection to its torrent client")
             }
             if st.hasList { break }
             if st.ended {
                 stream = nil
                 let reason = st.failure ?? "EOF"
-                throw ClientError.unexpectedResponse(String(localized: "Flood’s activity stream closed (\(reason))"))
+                throw ClientError.unexpectedResponse("Flood’s activity stream closed (\(reason))")
             }
             if ContinuousClock.now - started > Self.firstListTimeout {
                 stream = nil
-                throw ClientError.unexpectedResponse(String(localized: "Flood didn’t send the torrent list. A reverse proxy may be buffering its activity stream."))
+                throw ClientError.unexpectedResponse("Flood didn’t send the torrent list. A reverse proxy may be buffering its activity stream.")
             }
             try await Task.sleep(for: .milliseconds(100))
         }
@@ -318,7 +319,7 @@ public actor FloodClient: TorrentClient {
         // 202 表示「没返回 hash」：rTorrent 一直是这样，qB 加链接也是，都算成功。
         // 只有 Transmission 成功时必有 hash，它的 202 是 Flood 吞掉了错误
         if backend == .transmission, resp.statusCode == 202 {
-            throw ClientError.unexpectedResponse(String(localized: "Transmission didn’t accept the torrent"))
+            throw ClientError.unexpectedResponse("Transmission didn’t accept the torrent")
         }
     }
 
@@ -355,7 +356,7 @@ public actor FloodClient: TorrentClient {
     }
 
     public func renameTorrent(_ id: String, currentName: String, to newName: String) async throws {
-        throw ClientError.unsupported(String(localized: "Flood can’t rename torrents"))
+        throw ClientError.unsupported("Flood can’t rename torrents")
     }
 
     public func setFilePriority(_ priority: FilePriority, files indices: [Int], of id: String) async throws {
@@ -365,7 +366,7 @@ public actor FloodClient: TorrentClient {
         case .skip: value = 0
         case .normal: value = 1
         case .high: value = 2
-        case .low: throw ClientError.unsupported(String(localized: "Flood has no low file priority"))
+        case .low: throw ClientError.unsupported("Flood has no low file priority")
         }
         _ = try await call("api/torrents/\(id)/contents", method: "PATCH", body: ["indices": indices, "priority": value])
     }
@@ -373,19 +374,19 @@ public actor FloodClient: TorrentClient {
     // MARK: - 批量操作
 
     public func setCategory(_ category: String, on ids: [String]) async throws {
-        throw ClientError.unsupported(String(localized: "Flood has no categories"))
+        throw ClientError.unsupported("Flood has no categories")
     }
 
     private static func validated(_ tags: [String]) throws -> [String] {
         guard !tags.contains(where: { $0.contains(",") }) else {
-            throw ClientError.unsupported(String(localized: "Flood tags can’t contain commas"))
+            throw ClientError.unsupported("Flood tags can’t contain commas")
         }
         return tags
     }
 
     public func updateTags(_ changes: [TagChange]) async throws {
         guard backend.supportsTags else {
-            throw ClientError.unsupported(String(localized: "Flood can’t set tags on Deluge"))
+            throw ClientError.unsupported("Flood can’t set tags on Deluge")
         }
         var groups: [[String]: [String]] = [:]
         for c in changes where Set(c.final) != Set(c.current) {
@@ -399,12 +400,12 @@ public actor FloodClient: TorrentClient {
     }
 
     public func setUploadLimit(_ bytesPerSecond: Int64, on ids: [String]) async throws {
-        throw ClientError.unsupported(String(localized: "Flood has no per-torrent speed limits"))
+        throw ClientError.unsupported("Flood has no per-torrent speed limits")
     }
 
     public func setLocation(_ path: String, moveFiles: Bool, on ids: [String]) async throws {
         guard moveFiles || backend.canRelocateWithoutMove else {
-            throw ClientError.unsupported(String(localized: "This client always moves files when changing the path"))
+            throw ClientError.unsupported("This client always moves files when changing the path")
         }
         for batch in Self.batches(ids) {
             _ = try await call("api/torrents/move", method: "POST", body: [
@@ -414,11 +415,11 @@ public actor FloodClient: TorrentClient {
     }
 
     public func replaceTrackerURL(on id: String, from old: String, to new: String) async throws {
-        throw ClientError.unsupported(String(localized: "Flood can’t replace a single tracker URL safely"))
+        throw ClientError.unsupported("Flood can’t replace a single tracker URL safely")
     }
 
     public func setAltSpeed(_ enabled: Bool) async throws {
-        throw ClientError.unsupported(String(localized: "Flood has no alternative speed limits"))
+        throw ClientError.unsupported("Flood has no alternative speed limits")
     }
 
     public func speedLimits() async throws -> SpeedLimits {

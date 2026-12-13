@@ -41,7 +41,7 @@ struct SitesScreen: View {
             .overlay {
                 if sites.isEmpty { ContentUnavailableView("No Sites Yet", systemImage: "globe") }
             }
-            .navigationTitle("Sites")
+            .navigationTitle(L("Sites"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { IOSSitesScreen(model: model) } label: { Label("Edit Sites", systemImage: "slider.horizontal.3") }
@@ -83,7 +83,7 @@ struct ServersScreen: View {
                         }
                         .buttonStyle(.plain)
                         if case .failed(let msg) = rt.status {
-                            Text(msg).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+                            Text(msg.text).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
                                 .padding(.leading, ServerLedgerRow.textInset).padding(.trailing, 20).padding(.bottom, 8)
                         }
                         if case .needsTrust(let ep, let fp) = rt.status {
@@ -99,7 +99,7 @@ struct ServersScreen: View {
                 }
                 .padding(.vertical, 8)
             }
-            .navigationTitle(String(localized: "Servers", table: "Groups"))
+            .navigationTitle(L(resource: LocalizedStringResource("Servers", table: "Groups")))
             .navigationDestination(for: String.self) { id in
                 if let c = model.server(id)?.config { ServerEditScreen(model: model, original: c) } else { EmptyView() }
             }

@@ -10,6 +10,7 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        AppLanguage.followApp()
         model.load()
         Task { @MainActor in
             let (text, files) = await collect()
@@ -19,6 +20,7 @@ final class ShareViewController: UIViewController {
             }
             .tint(Color.ink)
             .toggleStyle(InkSwitchStyle())
+            .followsAppLanguage()
             let host = UIHostingController(rootView: root)
             addChild(host)
             host.view.frame = view.bounds

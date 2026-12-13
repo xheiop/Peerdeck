@@ -23,7 +23,7 @@ struct PeersScreen: View {
                     list(peers)
                 }
             } else if let error = feed.error {
-                ContentUnavailableView(error, systemImage: "exclamationmark.triangle")
+                ContentUnavailableView(error.text, systemImage: "exclamationmark.triangle")
             } else {
                 ProgressView()
             }

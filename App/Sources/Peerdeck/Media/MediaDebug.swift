@@ -32,7 +32,7 @@ enum MediaDebug {
             media.enabled = true
             let panel = NSPanel(contentRect: NSRect(x: 120, y: 80, width: 340, height: 900), styleMask: [.titled, .utilityWindow, .resizable], backing: .buffered, defer: false)
             panel.title = "Movie Info (Debug)"
-            panel.contentView = NSHostingView(rootView: MediaPreviewList(torrents: torrents(names)).environment(media))
+            panel.contentView = NSHostingView(rootView: MediaPreviewList(torrents: torrents(names)).environment(media).followsAppLanguage())
             panel.orderFrontRegardless()
             panels.append(panel)
         }

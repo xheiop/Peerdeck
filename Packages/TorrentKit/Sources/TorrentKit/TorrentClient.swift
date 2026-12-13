@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 
 public struct Credentials: Sendable, Hashable, Codable {
     public var username: String
@@ -55,6 +56,7 @@ public protocol TorrentClient: Actor {
     func replaceTrackerURL(on id: String, from old: String, to new: String) async throws
 }
 
+/// 带的文案存 LocalizedStringResource，显示时才查：错误存着的时候切换语言，再显示就是新语言
 public enum ClientError: Error, Sendable, Equatable, CustomStringConvertible {
     /// 用户名或密码错误
     case badCredentials
@@ -63,19 +65,19 @@ public enum ClientError: Error, Sendable, Equatable, CustomStringConvertible {
     /// qB 连续登录失败后封了 IP。不要自动重试。
     case ipBanned(String)
     /// 服务端返回了意料之外的内容
-    case unexpectedResponse(String)
+    case unexpectedResponse(LocalizedStringResource)
     case notConnected
     /// 这个下载器不支持这个操作
-    case unsupported(String)
+    case unsupported(LocalizedStringResource)
 
     public var description: String {
         switch self {
-        case .badCredentials: String(localized: "Wrong username or password")
-        case .loginRejected: String(localized: "Login rejected (401): wrong username or password; or qB’s Host header validation failed (with a reverse proxy or Docker port mapping, the Host port differs from the WebUI port); or the reverse proxy forwarded its own Authorization header to qB 5.x")
-        case .ipBanned(let m): String(localized: "IP banned by the client: \(m)")
-        case .unexpectedResponse(let m): String(localized: "Unexpected server response: \(m)")
-        case .notConnected: String(localized: "Not connected yet")
-        case .unsupported(let m): String(localized: "Not supported: \(m)")
+        case .badCredentials: L10n.string("Wrong username or password")
+        case .loginRejected: L10n.string("Login rejected (401): wrong username or password; or qB’s Host header validation failed (with a reverse proxy or Docker port mapping, the Host port differs from the WebUI port); or the reverse proxy forwarded its own Authorization header to qB 5.x")
+        case .ipBanned(let m): L10n.string("IP banned by the client: \(m)")
+        case .unexpectedResponse(let m): L10n.string("Unexpected server response: \(m)")
+        case .notConnected: L10n.string("Not connected yet")
+        case .unsupported(let m): L10n.string("Not supported: \(m)")
         }
     }
 }

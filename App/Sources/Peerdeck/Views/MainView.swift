@@ -1,3 +1,4 @@
+import L10n
 import SwiftUI
 import TorrentKit
 
@@ -76,7 +77,7 @@ struct MainView: View {
             VStack(spacing: 0) {
                 BannersView(model: model)
                 ZStack(alignment: .bottom) {
-                    TorrentTable(model: model, columns: columns, columnSet: columnSet, selectionRevision: store.selectionRevision)
+                    TorrentTable(model: model, columns: columns, columnSet: columnSet, selectionRevision: store.selectionRevision, locale: L10n.locale)
                         .overlay { EmptyListView(model: model) }
                     if store.selection.count > 1 { BulkBar(model: model).padding(.bottom, 12) }
                 }

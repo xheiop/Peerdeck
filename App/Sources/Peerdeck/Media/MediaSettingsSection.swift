@@ -6,7 +6,7 @@ struct MediaSettingsSection: View {
     @Environment(\.openURL) private var openURL
     @State private var key = ""
     @State private var busy = false
-    @State private var message: String?
+    @State private var message: LiveText?
 
     var body: some View {
         @Bindable var media = media
@@ -21,7 +21,7 @@ struct MediaSettingsSection: View {
             #endif
             HStack {
                 Button("Save Key", action: save).disabled(busy || key == media.userKey)
-                Button("Test") { Task { busy = true; message = await media.testActiveKey() ?? L("The key works."); busy = false } }
+                Button("Test") { Task { busy = true; message = await media.testActiveKey() ?? LiveText(L("The key works.")); busy = false } }
                     .disabled(busy || media.activeKey == nil)
                 if busy { ProgressView().controlSize(.small) }
                 Spacer()
@@ -32,8 +32,8 @@ struct MediaSettingsSection: View {
             #else
             .buttonStyle(.borderless)
             #endif
-            if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
-            Button("Clear Movie Info Cache") { media.clearCache(); message = L("Cache cleared.") }
+            if let message { Text(message.text).font(.caption).foregroundStyle(.secondary) }
+            Button("Clear Movie Info Cache") { media.clearCache(); message = LiveText(L("Cache cleared.")) }
         } header: {
             Text("Movie & TV Info")
         } footer: {
@@ -57,7 +57,7 @@ struct MediaSettingsSection: View {
             if let err = await media.saveUserKey(key) {
                 message = err
             } else {
-                message = key.isEmpty ? L("Using the built-in key.") : L("Key saved.")
+                message = key.isEmpty ? LiveText(L("Using the built-in key.")) : LiveText(L("Key saved."))
             }
             busy = false
         }

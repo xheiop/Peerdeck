@@ -13,6 +13,7 @@ let package = Package(
         .executableTarget(
             name: "Peerdeck",
             dependencies: [
+                .product(name: "L10n", package: "TorrentKit"),
                 .product(name: "TorrentKit", package: "TorrentKit"),
                 .product(name: "QBittorrentClient", package: "TorrentKit"),
                 .product(name: "TransmissionClient", package: "TorrentKit"),

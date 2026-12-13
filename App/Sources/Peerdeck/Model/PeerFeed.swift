@@ -7,7 +7,7 @@ final class PeerFeed {
     let ref: TorrentRef
     private(set) var peers: [Peer]?
     /// 还没拿到过列表时的错误；拿到过以后偶尔失败就继续显示上一次的
-    private(set) var error: String?
+    private(set) var error: LiveText?
 
     init(ref: TorrentRef) { self.ref = ref }
 
@@ -30,7 +30,7 @@ final class PeerFeed {
             error = nil
         } catch is CancellationError {
         } catch {
-            if peers == nil { self.error = "\(error)" }
+            if peers == nil { self.error = LiveText("\(error)") }
         }
     }
 }

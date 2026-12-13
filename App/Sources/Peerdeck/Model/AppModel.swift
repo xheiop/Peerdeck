@@ -462,7 +462,7 @@ final class AppModel {
 
     /// 改名面板里的说明，以及（有辅种且会动磁盘时）的警告
     func renameNotes(_ ref: TorrentRef, newName: String) -> (info: String, warning: String?) {
-        if !newName.isEmpty, let problem = TorrentRename.problem(newName) { return (problem, nil) }
+        if !newName.isEmpty, let problem = TorrentRename.problem(newName) { return (L(resource: problem), nil) }
         guard server(ref.server.rawValue)?.info?.capabilities.contains(.renameRenamesData) == true else {
             return (L("Only the name shown in the client changes. Files on disk aren’t touched."), nil)
         }

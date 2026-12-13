@@ -59,7 +59,7 @@ struct ServerRow: View {
     private var help: String {
         switch runtime.status {
         case .online(let v, let ep): "\(v)\n\(ep.baseURL.absoluteString)" + (runtime.stats.freeSpace.map { "\n" + L("Free space in the default download folder: \(Fmt.bytes($0))") } ?? "")
-        case .failed(let m): m
+        case .failed(let m): m.text
         case .needsTrust(let ep, let fp): "\(ep.baseURL.absoluteString)\nSHA256 \(fp)"
         default: ""
         }

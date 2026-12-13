@@ -26,14 +26,14 @@ struct FilterScreen: View {
                         row(.state(g), g.title, count: c.states[g] ?? 0)
                     }
                 }
-                Section(String(localized: "Servers", table: "Groups")) {
+                Section(L(resource: LocalizedStringResource("Servers", table: "Groups"))) {
                     ForEach(model.servers) { rt in
                         pick(.server(rt.id)) { ServerRow(runtime: rt, count: c.servers[rt.id] ?? 0) }
                     }
                 }
                 let sites = c.sites.keys.sorted { (c.siteProblems[$0] ?? 0, c.sites[$0] ?? 0) > (c.siteProblems[$1] ?? 0, c.sites[$1] ?? 0) }
                 if !sites.isEmpty {
-                    Section(String(localized: "Sites", table: "Groups")) {
+                    Section(L(resource: LocalizedStringResource("Sites", table: "Groups"))) {
                         ForEach(sites, id: \.self) { sid in
                             row(.site(sid), model.siteName(sid), count: c.sites[sid] ?? 0,
                                 sub: (c.siteProblems[sid] ?? 0) > 0 ? L("\(c.siteProblems[sid] ?? 0) need attention") : nil)

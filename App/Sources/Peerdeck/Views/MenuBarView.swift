@@ -59,7 +59,7 @@ struct MenuBarLabel: View {
     }
 
     private func short(_ v: Int64) -> String {
-        v <= 0 ? "0" : ByteCountFormatter.string(fromByteCount: v, countStyle: .binary).replacingOccurrences(of: " ", with: "")
+        v <= 0 ? "0" : Fmt.bytes(v).replacingOccurrences(of: " ", with: "")
     }
 }
 

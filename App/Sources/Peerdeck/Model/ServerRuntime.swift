@@ -10,7 +10,7 @@ final class ServerRuntime: Identifiable {
         case stopped
         case connecting
         case online(version: String, endpoint: Endpoint)
-        case failed(String)
+        case failed(LiveText)
         /// 所有线路里有自签证书没确认，等用户点信任
         case needsTrust(endpoint: Endpoint, fingerprint: String)
 
@@ -90,7 +90,7 @@ final class ServerRuntime: Identifiable {
                     status = .needsTrust(endpoint: ep, fingerprint: fp)
                     return // 等用户确认，确认后会重新 start
                 }
-                status = .failed(Self.describe(outcome.failures))
+                status = .failed(LiveText(Self.describe(outcome.failures)))
                 await sleep(.seconds(15))
                 continue
             }
@@ -127,7 +127,7 @@ final class ServerRuntime: Identifiable {
             } catch {
                 if Task.isCancelled { return }
                 self.client = nil
-                status = .failed(String(describing: error))
+                status = .failed(LiveText(String(describing: error)))
                 Log.info("\(config.name) 出错：\(error)")
                 // 认证类错误不自动重试：qB 连续失败会封 IP
                 if let ce = error as? ClientError {
@@ -142,7 +142,7 @@ final class ServerRuntime: Identifiable {
         }
     }
 
-    static func describe(_ failures: [Endpoint: TransportError]) -> String {
+    nonisolated static func describe(_ failures: [Endpoint: TransportError]) -> String {
         if failures.isEmpty { return L("No routes configured") }
         return failures
             .sorted { $0.key.baseURL.absoluteString < $1.key.baseURL.absoluteString }
