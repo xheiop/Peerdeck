@@ -38,7 +38,7 @@ enum DebugSnapshot {
 private var debugPanels: [NSPanel] = []
 
 /// 自动化验证用的调试开关（只看环境变量，正常启动不会触发）：
-///   TC_DEBUG_SIDEBAR=all|active|rejected|unregistered|unreachable|state.<组>|server.<id>|site.<域名>|category.<名>|tag.<名>
+///   TC_DEBUG_SIDEBAR=all|active|rejected|unregistered|unreachable|state.<组>|server.<id>|site.<域名>|category.<名>|tag.<名>|folder.<路径>
 ///   TC_DEBUG_SELECT_FIRST=<秒> / TC_DEBUG_SELECT_ALL=<秒>   选中第一行 / 全选（检查详情和多选操作条）
 ///   TC_DEBUG_INSPECTOR=1        打开详情面板
 ///   TC_DEBUG_FILES=1            详情面板里默认展开文件列表
@@ -80,6 +80,7 @@ enum DebugHooks {
             case ("site", let id?): model.store.sidebar = .site(id)
             case ("category", let n?): model.store.sidebar = .category(n)
             case ("tag", let n?): model.store.sidebar = .tag(n)
+            case ("folder", let p?): model.store.sidebar = .folder(p)
             default: break
             }
         }

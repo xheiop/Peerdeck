@@ -47,12 +47,23 @@ enum SidebarItem: Hashable, Sendable {
     case category(String)
     /// qB 的标签、TR 的 labels
     case tag(String)
+    /// 保存目录，值是 Torrent.saveFolder。只匹配这个目录本身，不含子目录
+    case folder(String)
 
     var isProblemView: Bool {
         switch self {
         case .rejected, .unregistered, .unreachable: true
         default: false
         }
+    }
+}
+
+extension Torrent {
+    /// 按保存目录归类用的路径：去掉末尾的斜杠（同一个目录有的带有的不带），根目录（/、C:\）保持原样
+    var saveFolder: String {
+        var p = Substring(savePath)
+        while p.count > 1, let last = p.last, last == "/" || last == "\\", !p.dropLast().hasSuffix(":") { p.removeLast() }
+        return String(p)
     }
 }
 

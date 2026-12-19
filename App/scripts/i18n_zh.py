@@ -340,6 +340,7 @@ ZH = {
     'Routes · the first reachable one, from the top, is used': '线路 · 越靠前越优先，能连上的第一条会被使用',
     'Save': '保存',
     'Save Path': '保存路径',
+    'Save Paths': '保存路径',
     'Saved “%@”': '已保存「%@」',
     'Scope': '范围',
     'Search names': '搜索名称',

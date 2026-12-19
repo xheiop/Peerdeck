@@ -4619,6 +4619,16 @@
         }
       }
     },
+    "Save Paths": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存路径"
+          }
+        }
+      }
+    },
     "Saved “%@”": {
       "localizations": {
         "zh-Hans": {

@@ -51,7 +51,7 @@ Peerdeck puts the torrents from all your servers in one list, so you can watch s
 
 ### All your servers in one list
 
-- Filter torrents from every server by state, activity, server, site, category or tag, or search by name.
+- Filter torrents from every server by state, activity, server, site, category, tag or save path, or search by name.
 - Start, pause, recheck, reannounce and delete in bulk.
 - See each server's speed and free space, and toggle alternative speed limits.
 - Add magnet links, `.torrent` files and URLs, and choose which files to download once they're added.

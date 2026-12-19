@@ -1,7 +1,7 @@
 import SwiftUI
 import TorrentKit
 
-/// 切换视图（mac 的侧栏）：全部、需要处理、状态、服务器、站点、分类、标签。v3：左边数字列，颜色只在健康度形状上
+/// 切换视图（mac 的侧栏）：全部、需要处理、状态、服务器、站点、分类、标签、保存路径。v3：左边数字列，颜色只在健康度形状上
 struct FilterScreen: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -51,6 +51,14 @@ struct FilterScreen: View {
                     Section(L("Tags")) {
                         ForEach(c.tags.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, id: \.self) { n in
                             row(.tag(n), n, count: c.tags[n] ?? 0)
+                        }
+                    }
+                }
+                if !c.folders.isEmpty {
+                    Section(L("Save Paths")) {
+                        ForEach(c.folders.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, id: \.self) { p in
+                            // 路径长，从开头截断，留下能区分的末尾几级
+                            row(.folder(p), p, count: c.folders[p] ?? 0).truncationMode(.head)
                         }
                     }
                 }

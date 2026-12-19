@@ -6,6 +6,7 @@ struct SidebarView: View {
     @State private var showAllSites = false
     @State private var showAllCategories = false
     @State private var showAllTags = false
+    @State private var showAllFolders = false
 
     var body: some View {
         let c = model.store.counts
@@ -58,7 +59,7 @@ struct SidebarView: View {
                 }
             }
 
-            // 分类、标签放在最后：有数据才出现，插在末尾不会让上面的行移位（见「需要处理」那一节的说明）
+            // 分类、标签、保存路径放在最后：有数据才出现，插在末尾不会让上面的行移位（见「需要处理」那一节的说明）
             if !c.categories.isEmpty {
                 Section(L("Categories")) {
                     let cats = c.categories.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
@@ -81,6 +82,24 @@ struct SidebarView: View {
                     }
                     if tags.count > 8 {
                         Button(showAllTags ? "Show Less" : "\(tags.count - 8) More") { showAllTags.toggle() }
+                            .buttonStyle(.link)
+                            .font(.caption)
+                    }
+                }
+            }
+
+            if !c.folders.isEmpty {
+                Section(L("Save Paths")) {
+                    let folders = c.folders.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+                    ForEach(showAllFolders ? folders : Array(folders.prefix(8)), id: \.self) { path in
+                        // 路径长，从开头截断，留下能区分的末尾几级
+                        row(path, "externaldrive", count: c.folders[path] ?? 0)
+                            .truncationMode(.head)
+                            .help(path)
+                            .tag(SidebarItem.folder(path))
+                    }
+                    if folders.count > 8 {
+                        Button(showAllFolders ? "Show Less" : "\(folders.count - 8) More") { showAllFolders.toggle() }
                             .buttonStyle(.link)
                             .font(.caption)
                     }

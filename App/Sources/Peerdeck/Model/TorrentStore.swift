@@ -16,6 +16,7 @@ struct SidebarCounts: Equatable, Sendable {
     var siteDownloaded: [String: Int64] = [:]
     var categories: [String: Int] = [:]
     var tags: [String: Int] = [:]
+    var folders: [String: Int] = [:]
     /// 在不提供 tracker 状态的服务器（qB 5.1.x）上的种子数
     var noHealth = 0
 }
@@ -339,6 +340,7 @@ final class TorrentStore {
             }
             if !t.category.isEmpty { c.categories[t.category, default: 0] += 1 }
             for tag in t.tags where !tag.isEmpty { c.tags[tag, default: 0] += 1 }
+            if !t.savePath.isEmpty { c.folders[t.saveFolder, default: 0] += 1 }
             if !t.infoHashV1.isEmpty { byHash[t.infoHashV1, default: 0] += 1 }
             if !t.name.isEmpty { byName[t.name, default: 0] += 1 }
             if sum != nil, s == sum!.siteID {
@@ -419,6 +421,7 @@ final class TorrentStore {
             case .site(let id): return site(t) == id
             case .category(let name): return t.category == name
             case .tag(let name): return t.tags.contains(name)
+            case .folder(let path): return t.saveFolder == path
             }
         }
 

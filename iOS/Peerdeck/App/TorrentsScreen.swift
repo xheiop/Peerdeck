@@ -47,11 +47,17 @@ struct TorrentsScreen: View {
         }
     }
 
+    /// 保存路径从开头截断，留下能区分的末尾几级
+    private var titleTruncation: Text.TruncationMode {
+        if case .folder = store.sidebar { .head } else { .tail }
+    }
+
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             VStack(spacing: 0) {
                 Text(model.title(for: store.sidebar)).font(.headline).lineLimit(1)
+                    .truncationMode(titleTruncation)
                 Text(editing ? L("\(Fmt.count(store.selection.count)) selected") : store.search.isEmpty ? Fmt.torrents(store.visibleCount) : L("Matches: \(Fmt.count(store.visibleCount))"))
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }

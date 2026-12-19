@@ -738,6 +738,7 @@ extension AppModel {
         case .site(let id): siteName(id)
         case .category(let name): name
         case .tag(let name): name
+        case .folder(let path): path
         }
     }
 }
