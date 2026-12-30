@@ -113,9 +113,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSLocalNetworkUsageDescription: Peerdeck connects to the qBittorrent, Transmission and Flood servers on your local network.
+        # 不要再加 NSAllowsLocalNetworking：有它时系统会忽略 NSAllowsArbitraryLoads，公网 HTTP 会被拦（-1022）
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-          NSAllowsLocalNetworking: true
         CFBundleURLTypes:
           - CFBundleURLName: Magnet Link
             CFBundleTypeRole: Viewer
@@ -158,7 +158,6 @@ targets:
         NSLocalNetworkUsageDescription: Peerdeck connects to the qBittorrent, Transmission and Flood servers on your local network.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-          NSAllowsLocalNetworking: true
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
