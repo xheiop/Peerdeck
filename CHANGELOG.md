@@ -9,6 +9,13 @@ and used as its GitHub Release notes.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-30
+
+### macOS and iOS
+
+- Connect to servers on the internet over plain HTTP
+- Stop mixing languages in dialogs and error messages
+
 ## [1.1.0] - 2026-12-19
 
 ### macOS and iOS
@@ -104,7 +111,8 @@ First preview release.
 - Self-signed HTTPS certificates can be trusted by fingerprint.
 - Passwords are stored in the Keychain.
 
-[Unreleased]: ../../compare/v1.1.0...HEAD
+[Unreleased]: ../../compare/v1.1.1...HEAD
+[1.1.1]: ../../compare/v1.1.0...v1.1.1
 [1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../compare/v0.5.0...v1.0.0
 [0.5.0]: ../../compare/v0.4.0...v0.5.0
