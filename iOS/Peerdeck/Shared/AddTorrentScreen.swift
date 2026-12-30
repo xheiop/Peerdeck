@@ -78,10 +78,10 @@ struct AddTorrentScreen: View {
                     FormField(L("Tags"), text: $draft.tags, prompt: L("Comma-separated"))
                     Toggle("Add paused", isOn: $draft.paused)
                 } footer: {
-                    if !draft.recommendation.isEmpty { Text(draft.recommendation) }
+                    if let tip = draft.recommendation { Text(tip.text) }
                 }
                 if let e = draft.error {
-                    Section { Label(e, systemImage: "exclamationmark.circle").font(.callout).textSelection(.enabled) }
+                    Section { Label(e.text, systemImage: "exclamationmark.circle").font(.callout).textSelection(.enabled) }
                 }
             }
             // 导航栏里的文案用 L()：分享扩展里工具栏拿不到环境里的 locale，字面量的单复数会变成英文（实测）
@@ -116,7 +116,7 @@ struct AddTorrentScreen: View {
                 .foregroundStyle(isBad(it) ? .secondary : .primary)
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: isBad(it) ? [2, 2] : [])).foregroundStyle(.secondary))
             VStack(alignment: .leading, spacing: 2) {
-                Text(it.state == .parsing ? L("Downloading torrent file…") : (it.name.isEmpty ? mask(it.raw) : it.name)).lineLimit(2)
+                Text(it.state == .parsing ? L("Downloading torrent file…") : (it.displayName.isEmpty ? mask(it.raw) : it.displayName)).lineLimit(2)
                 Text(note(it)).font(.caption).foregroundStyle(.secondary).lineLimit(3)
             }
             Spacer(minLength: 4)
@@ -138,8 +138,8 @@ struct AddTorrentScreen: View {
     private func note(_ it: AddItem) -> String {
         switch it.state {
         case .parsing: return mask(it.raw)
-        case .bad(let m): return m
-        case .fallback(let m): return m
+        case .bad(let m): return m.text
+        case .fallback(let m): return m.text
         case .ok:
             if it.kind == .magnet { return L("The client fetches metadata; files appear after adding") }
             var parts = [it.files.count == 1 ? L("1 file") : L("\(it.files.count) files")]

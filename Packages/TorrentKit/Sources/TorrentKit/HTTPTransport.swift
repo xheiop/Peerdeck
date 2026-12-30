@@ -202,7 +202,7 @@ public final class HTTPTransport: Sendable {
         case .notConnectedToInternet: "No network connection"
         case .networkConnectionLost: "Connection lost"
         case .secureConnectionFailed: "TLS handshake failed"
-        default: .verbatim(e.localizedDescription) // 系统给的，语言在启动时就定了
+        default: .system(e)
         }
     }
 }

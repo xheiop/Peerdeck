@@ -55,7 +55,7 @@ private var debugPanels: [NSPanel] = []
 ///   TC_DEBUG_UPDATE_JSON=<文件>   检查更新时读这个文件当作 GitHub 的回应，不联网；开发配置（TC_CONFIG_FILE）下只有给了它才会自动检查
 ///   TC_DEBUG_LIMITS=1            3 秒后打开工具栏「限速」弹窗
 ///   TC_DEBUG_MENU=1              把菜单栏弹出面板放进一个普通窗口（截图用）
-///   TC_DEBUG_SETUP=1             打开「添加服务器」面板
+///   TC_DEBUG_SETUP=1|<地址>       打开「添加服务器」面板；给了地址就填好并直接探测
 ///   TC_DEBUG_RETRACKER_SEL=a=>b、TC_DEBUG_RETRACKER_AT=<秒>  对当前视图前 5 行把 tracker 地址里的 a 换成 b，3 秒后撤销
 ///   TC_DEBUG_APPEARANCE=dark|light  强制深色 / 浅色
 ///   TC_DEBUG_LANGUAGE=<秒>:<语言>,…  到点切换界面语言（en|zh-Hans），只换当前显示，不写偏好（偏好和装好的 app 共用）
@@ -122,7 +122,7 @@ enum DebugHooks {
         }
         if env["TC_DEBUG_ABOUT"] == "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { AboutPanel.show() } }
         if env["TC_DEBUG_LIMITS"] == "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { model.showSpeedLimits = true } }
-        if env["TC_DEBUG_SETUP"] == "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { model.sheet = .setup } }
+        if env["TC_DEBUG_SETUP"] != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { model.sheet = .setup } }
         if let spec = env["TC_DEBUG_RETRACKER_SEL"], let t = env["TC_DEBUG_RETRACKER_AT"].flatMap(Double.init) {
             // 「from=>to」：对当前视图前 5 行做一次自定义替换，3 秒后撤销，结果打到日志
             let parts = spec.components(separatedBy: "=>")
@@ -136,7 +136,7 @@ enum DebugHooks {
                 Log.info("retracker 计划 \(d.plan.count) 处：\(refs.map(\.id))")
                 Task {
                     await d.run()
-                    Log.info("retracker 完成：成功 \(d.succeeded.count)，失败 \(d.failures)")
+                    Log.info("retracker 完成：成功 \(d.succeeded.count)，失败 \(d.failures.map(\.text))")
                     try? await Task.sleep(for: .seconds(3))
                     await d.undo()
                     Log.info("retracker 已撤销")

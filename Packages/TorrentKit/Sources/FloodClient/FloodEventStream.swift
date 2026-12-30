@@ -148,7 +148,7 @@ final class FloodEventStream: Sendable {
         var disconnectedSince: ContinuousClock.Instant?
         var lastEvent = ContinuousClock.now
         var ended = false
-        var failure: String?
+        var failure: LocalizedStringResource?
     }
 
     struct Changes: Sendable {
@@ -170,7 +170,7 @@ final class FloodEventStream: Sendable {
 
     deinit { task.cancel() }
 
-    var status: (hasList: Bool, ended: Bool, failure: String?, disconnectedSince: ContinuousClock.Instant?, lastEvent: ContinuousClock.Instant) {
+    var status: (hasList: Bool, ended: Bool, failure: LocalizedStringResource?, disconnectedSince: ContinuousClock.Instant?, lastEvent: ContinuousClock.Instant) {
         box.withLock { ($0.hasList, $0.ended, $0.failure, $0.disconnectedSince, $0.lastEvent) }
     }
 
@@ -204,7 +204,7 @@ final class FloodEventStream: Sendable {
             }
             box.withLock { $0.ended = true }
         } catch {
-            let reason = error is URLError ? error.localizedDescription : "\(error)"
+            let reason: LocalizedStringResource = error is URLError ? .system(error) : .verbatim("\(error)")
             box.withLock { $0.ended = true; $0.failure = reason }
         }
     }

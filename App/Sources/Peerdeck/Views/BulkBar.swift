@@ -95,5 +95,6 @@ struct BulkBar: View {
             }
         }
         .padding(14)
+        .followsAppLanguage()
     }
 }

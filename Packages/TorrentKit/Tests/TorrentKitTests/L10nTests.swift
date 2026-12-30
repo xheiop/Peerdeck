@@ -44,4 +44,18 @@ import Testing
         #expect(TransportError.unreachable("Timed out").description == "Can’t connect: Timed out")
         #expect(TransportError.unreachable("Timed out") == .unreachable("Timed out"))
     }
+
+    /// 系统的网络错误按当前语言显示，不受进程启动语言影响；表里没有的错误码用原文，不能显示成键名
+    @Test func systemNetworkErrorsFollowLanguage() {
+        let old = L10n.locale
+        defer { L10n.setLanguage(old.language.languageCode == .chinese ? "zh-Hans" : "en") }
+        let e = TransportError.unreachable(.system(URLError(.cannotParseResponse)))
+        L10n.setLanguage("zh-Hans")
+        let zh = e.description
+        L10n.setLanguage("en")
+        let en = e.description
+        #expect(zh.contains("无法解析响应"))
+        #expect(en.contains("cannot parse response"))
+        #expect(!L10n.string(.system(URLError(URLError.Code(rawValue: -999_999)))).hasPrefix("Err"))
+    }
 }

@@ -220,7 +220,7 @@ public actor FloodClient: TorrentClient {
             if st.hasList { break }
             if st.ended {
                 stream = nil
-                let reason = st.failure ?? "EOF"
+                let reason = st.failure ?? .verbatim("EOF")
                 throw ClientError.unexpectedResponse("Flood’s activity stream closed (\(reason))")
             }
             if ContinuousClock.now - started > Self.firstListTimeout {

@@ -18,9 +18,10 @@ struct SetupSheet: View {
     struct Row: Identifiable {
         let id = UUID()
         var ok: Bool?
-        var title: String
-        var detail: String
-        var chips: [String] = []
+        // 存 LiveText：结果留在界面上时切换语言，也要跟着变
+        var title: LiveText
+        var detail: LiveText
+        var chips: [LiveText] = []
         var trust: (Endpoint, String)?
     }
 
@@ -66,10 +67,10 @@ struct SetupSheet: View {
                             }
                             .frame(width: 18)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(r.title).fontWeight(.medium)
-                                Text(r.detail).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                                Text(r.title.text).fontWeight(.medium)
+                                Text(r.detail.text).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                                 if !r.chips.isEmpty {
-                                    HStack { ForEach(r.chips, id: \.self) { Text($0).font(.caption2).padding(.horizontal, 6).padding(.vertical, 1).overlay(Capsule().stroke(.separator)) } }
+                                    HStack { ForEach(r.chips, id: \.text) { Text($0.text).font(.caption2).padding(.horizontal, 6).padding(.vertical, 1).overlay(Capsule().stroke(.separator)) } }
                                 }
                             }
                             Spacer()
@@ -97,6 +98,10 @@ struct SetupSheet: View {
         }
         .padding(20)
         .frame(width: 540)
+        // 调试：TC_DEBUG_SETUP=<地址> 时填好地址直接探测（截图用）
+        .onAppear {
+            if let u = ProcessInfo.processInfo.environment["TC_DEBUG_SETUP"], u != "1" { url = u; Task { await probe() } }
+        }
     }
 
     private func buildEndpoints() {
@@ -118,27 +123,26 @@ struct SetupSheet: View {
     private func probe() async {
         buildEndpoints()
         phase = .probing
-        results = config.endpoints.map { Row(ok: nil, title: "\(Fmt.endpointKind($0.kind)) \($0.baseURL.absoluteString)", detail: L("Connecting…")) }
+        results = config.endpoints.map { ep in Row(ok: nil, title: LiveText("\(Fmt.endpointKind(ep.kind)) \(ep.baseURL.absoluteString)"), detail: LiveText(L("Connecting…"))) }
         for (i, ep) in config.endpoints.enumerated() {
             let outcome = await EndpointSelector.select([ep], probePath: config.probePath)
             if let (_, fp) = outcome.untrusted.first {
-                results[i] = Row(ok: false, title: results[i].title, detail: L("The certificate isn’t trusted by the system (self-signed). Trust it only if this is your own server.\nSHA256 \(fp)"), trust: (ep, fp))
+                results[i] = Row(ok: false, title: results[i].title, detail: LiveText(L("The certificate isn’t trusted by the system (self-signed). Trust it only if this is your own server.\nSHA256 \(fp)")), trust: (ep, fp))
                 continue
             }
             guard outcome.selected != nil else {
-                results[i] = Row(ok: false, title: results[i].title, detail: outcome.failures.values.first.map { "\($0)" } ?? L("Unreachable"))
+                results[i] = Row(ok: false, title: results[i].title, detail: LiveText(outcome.failures.values.first.map { "\($0)" } ?? L("Unreachable")))
                 continue
             }
             let client = config.makeClient(ep)
             do {
                 let info = try await client.connect()
-                var chips: [String] = []
-                chips.append(info.trackerStatusSummary)
-                if info.capabilities.contains(.categories) { chips.append(L("✓ Categories and tags")) }
-                if info.capabilities.contains(.apiKey) { chips.append(L("Supports API keys: no IP bans from wrong passwords. Recommended.")) }
-                results[i] = Row(ok: true, title: "\(info.version) · \(Fmt.endpointKind(ep.kind))", detail: "API \(info.apiVersion)", chips: chips)
+                var chips = [LiveText(info.trackerStatusSummary)]
+                if info.capabilities.contains(.categories) { chips.append(LiveText(L("✓ Categories and tags"))) }
+                if info.capabilities.contains(.apiKey) { chips.append(LiveText(L("Supports API keys: no IP bans from wrong passwords. Recommended."))) }
+                results[i] = Row(ok: true, title: LiveText("\(info.version) · \(Fmt.endpointKind(ep.kind))"), detail: LiveText("API \(info.apiVersion)"), chips: chips)
             } catch {
-                results[i] = Row(ok: false, title: results[i].title, detail: "\(error)")
+                results[i] = Row(ok: false, title: results[i].title, detail: LiveText("\(error)"))
             }
         }
         phase = .done

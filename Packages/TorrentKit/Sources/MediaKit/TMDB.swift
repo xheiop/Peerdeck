@@ -12,7 +12,7 @@ public enum TMDBError: Error, Equatable, CustomStringConvertible {
     case rateLimited
     case notFound
     case http(Int)
-    case network(String)
+    case network(LocalizedStringResource)
     case decoding(String)
 
     public var description: String {
@@ -21,7 +21,7 @@ public enum TMDBError: Error, Equatable, CustomStringConvertible {
         case .rateLimited: L10n.string("TMDB is limiting requests. Try again later.")
         case .notFound: L10n.string("Not found on TMDB")
         case .http(let code): "HTTP \(code)"
-        case .network(let msg): msg
+        case .network(let msg): L10n.string(msg)
         case .decoding(let msg): L10n.string("Unexpected reply from TMDB: \(msg)")
         }
     }
@@ -136,7 +136,7 @@ public struct TMDBClient: Sendable {
             do {
                 (data, response) = try await session.data(for: req)
             } catch {
-                throw TMDBError.network(error.localizedDescription)
+                throw TMDBError.network(.system(error))
             }
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             switch status {

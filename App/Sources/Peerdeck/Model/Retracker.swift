@@ -22,7 +22,7 @@ final class RetrackerDraft: Identifiable {
     var reannounce = true
     var phase: Phase = .form
     private(set) var succeeded: [Change] = []
-    private(set) var failures: [String] = []
+    private(set) var failures: [LiveText] = []
 
     init(model: AppModel, siteID: String?, selection: [TorrentRef], scope: Scope) {
         self.model = model
@@ -96,7 +96,8 @@ final class RetrackerDraft: Identifiable {
         let offline = changes.filter { model.server($0.ref.server.rawValue)?.client == nil }
         let todo = changes.filter { model.server($0.ref.server.rawValue)?.client != nil }
         phase = .running(done: 0, total: todo.count)
-        failures = offline.isEmpty ? [] : [L("\(offline.count) are on offline servers and weren’t changed")]
+        let offlineCount = offline.count
+        failures = offline.isEmpty ? [] : [LiveText(L("\(offlineCount) are on offline servers and weren’t changed"))]
         succeeded = []
         var done = 0
         // 每台服务器 4 个并发（qB 只能逐个种子调用）
@@ -104,19 +105,22 @@ final class RetrackerDraft: Identifiable {
             guard let client = model.server(sid.rawValue)?.client else { continue }
             for offset in stride(from: 0, to: group.count, by: 4) {
                 let chunk = Array(group[offset..<min(offset + 4, group.count)])
-                let results = await withTaskGroup(of: (Change, String?).self) { tg in
+                let results = await withTaskGroup(of: (Change, (any Error)?).self) { tg in
                     for c in chunk {
                         tg.addTask {
                             do { try await client.replaceTrackerURL(on: c.ref.id, from: c.old, to: c.new); return (c, nil) }
-                            catch { return (c, "\(error)") }
+                            catch { return (c, error) }
                         }
                     }
-                    var out: [(Change, String?)] = []
+                    var out: [(Change, (any Error)?)] = []
                     for await r in tg { out.append(r) }
                     return out
                 }
                 for (c, err) in results {
-                    if let err { failures.append(Fmt.labeled(model.store.torrent(c.ref)?.name ?? c.ref.id, "\(err)")) } else { succeeded.append(c) }
+                    if let err {
+                        let name = model.store.torrent(c.ref)?.name ?? c.ref.id
+                        failures.append(LiveText(Fmt.labeled(name, "\(err)")))
+                    } else { succeeded.append(c) }
                 }
                 done += chunk.count
                 phase = .running(done: done, total: todo.count)

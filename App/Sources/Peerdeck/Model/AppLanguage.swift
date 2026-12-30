@@ -97,7 +97,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 }
 
 extension View {
-    /// 每个窗口 / 场景的根视图都要加：SwiftUI 的字面量文案、数字和日期按环境里的 locale 显示。
+    /// 每个窗口 / 场景的根视图，以及每个 sheet、popover 的内容都要加（mac 上它们不继承窗口的 locale，实测 macOS 27.2；alert 会跟随）：SwiftUI 的字面量文案、数字和日期按环境里的 locale 显示。
     /// 只换环境值，不重建视图，所以选中项、导航位置、滚动位置都留着
     func followsAppLanguage() -> some View { modifier(FollowsAppLanguage()) }
 }

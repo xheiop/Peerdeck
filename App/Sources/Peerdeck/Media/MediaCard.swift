@@ -40,12 +40,12 @@ struct MediaCard: View {
             }
         }
         .sheet(isPresented: $matching) {
-            MediaMatchSheet(torrent: torrent)
+            MediaMatchSheet(torrent: torrent).followsAppLanguage()
         }
         #if os(macOS)
-        .sheet(item: $zoom) { PosterViewer(poster: $0) }
+        .sheet(item: $zoom) { PosterViewer(poster: $0).followsAppLanguage() }
         #else
-        .fullScreenCover(item: $zoom) { PosterViewer(poster: $0) }
+        .fullScreenCover(item: $zoom) { PosterViewer(poster: $0).followsAppLanguage() }
         #endif
     }
 

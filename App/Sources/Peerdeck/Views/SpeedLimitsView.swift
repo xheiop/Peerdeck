@@ -54,7 +54,7 @@ private struct ServerLimitsEditor: View {
     @State private var up = ""
     @State private var altDown = ""
     @State private var altUp = ""
-    @State private var error: String?
+    @State private var error: LiveText?
     @State private var saving = false
 
     private var isTR: Bool { runtime.config.kind == .transmission }
@@ -90,7 +90,7 @@ private struct ServerLimitsEditor: View {
                 }
                 HStack {
                     if let error {
-                        Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                        Text(error.text).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                     } else if invalid {
                         Text("Transmission’s alternative limits can’t be unlimited").font(.caption).foregroundStyle(.orange)
                     }
@@ -129,9 +129,9 @@ private struct ServerLimitsEditor: View {
     }
 
     private func load() async {
-        guard let client = runtime.client else { error = L("Not connected yet"); return }
+        guard let client = runtime.client else { error = LiveText(L("Not connected yet")); return }
         do { let l = try await client.speedLimits(); loaded = l; fill(l); error = nil }
-        catch { self.error = "\(error)" }
+        catch { self.error = LiveText("\(error)") }
     }
 
     private func fill(_ l: SpeedLimits) {
@@ -151,7 +151,7 @@ private struct ServerLimitsEditor: View {
             model.showToast(L("Speed limits updated: \(runtime.config.name)"))
             runtime.refreshNow()
         } catch {
-            self.error = "\(error)"
+            self.error = LiveText("\(error)")
         }
     }
 

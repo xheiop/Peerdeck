@@ -15,15 +15,19 @@ struct RootView: View {
             }
         }
         .sheet(item: $model.sheet) { sheet in
-            switch sheet {
-            case .add(let d): AddTorrentSheet(model: model, draft: d)
-            case .delete(let refs, let cleanup): DeleteSheet(model: model, refs: refs, cleanup: cleanup)
-            case .retracker(let d): RetrackerSheet(model: model, draft: d)
-            case .setLocation(let refs): SetLocationSheet(model: model, refs: refs)
-            case .renameTorrent(let ref): RenameTorrentSheet(model: model, ref: ref)
-            case .setup: SetupSheet(model: model)
-            case .cleanup: DeleteSheet(model: model, refs: model.store.order, cleanup: true)
+            // mac 的 sheet / popover 不继承窗口环境里的 locale，每个都要单独加
+            Group {
+                switch sheet {
+                case .add(let d): AddTorrentSheet(model: model, draft: d)
+                case .delete(let refs, let cleanup): DeleteSheet(model: model, refs: refs, cleanup: cleanup)
+                case .retracker(let d): RetrackerSheet(model: model, draft: d)
+                case .setLocation(let refs): SetLocationSheet(model: model, refs: refs)
+                case .renameTorrent(let ref): RenameTorrentSheet(model: model, ref: ref)
+                case .setup: SetupSheet(model: model)
+                case .cleanup: DeleteSheet(model: model, refs: model.store.order, cleanup: true)
+                }
             }
+            .followsAppLanguage()
         }
         .alert("Something Went Wrong", isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
             Button("OK") {}
@@ -129,7 +133,7 @@ struct MainView: View {
                 Label(model.altSpeedCount > 0 ? "Speed Limits (\(model.altSpeedCount))" : "Speed Limits", systemImage: model.altSpeedCount > 0 ? "tortoise.fill" : "tortoise")
             }
             .help("Speed limits per server: values and alternative mode")
-            .popover(isPresented: $model.showSpeedLimits, arrowEdge: .bottom) { SpeedLimitsView(model: model) }
+            .popover(isPresented: $model.showSpeedLimits, arrowEdge: .bottom) { SpeedLimitsView(model: model).followsAppLanguage() }
             Button { model.showInspector.toggle() } label: { Label("Details", systemImage: "sidebar.right") }
                 .help("Details (or double-click a row)")
         }

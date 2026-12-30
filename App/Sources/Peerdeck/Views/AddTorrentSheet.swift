@@ -69,8 +69,8 @@ struct AddTorrentSheet: View {
                         Button { addingServer = true } label: { Image(systemName: "plus") }
                             .help("Add Server…")
                             .accessibilityLabel(Text("Add Server…"))
-                        if !draft.recommendation.isEmpty {
-                            Text(draft.recommendation).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        if let tip = draft.recommendation {
+                            Text(tip.text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -89,7 +89,7 @@ struct AddTorrentSheet: View {
                 field("") { Toggle("Add paused", isOn: $draft.paused).toggleStyle(.checkbox) }
             }
             .padding(.top, 4)
-            if let e = draft.error { Text(e).foregroundStyle(.red).font(.callout).textSelection(.enabled) }
+            if let e = draft.error { Text(e.text).foregroundStyle(.red).font(.callout).textSelection(.enabled) }
             HStack {
                 Text(draft.parsing ? "Parsing…" : draft.badCount > 0 ? "\(draft.badCount) lines not recognized, will be skipped" : "").font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -109,6 +109,7 @@ struct AddTorrentSheet: View {
         .onAppear { readClipboard() }
         .sheet(isPresented: $addingServer) {
             SetupSheet(model: model) { id in draft.server = id; draft.serverTouched = true }
+                .followsAppLanguage()
         }
     }
 
@@ -136,7 +137,7 @@ struct AddTorrentSheet: View {
                         Text(tag(it)).font(.system(size: 9, weight: .bold)).frame(width: 36, height: 20)
                             .background(tint(it).opacity(0.15), in: RoundedRectangle(cornerRadius: 4)).foregroundStyle(tint(it))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(it.state == .parsing ? L("Downloading torrent file…") : (it.name.isEmpty ? mask(it.raw) : it.name)).lineLimit(2)
+                            Text(it.state == .parsing ? L("Downloading torrent file…") : (it.displayName.isEmpty ? mask(it.raw) : it.displayName)).lineLimit(2)
                             Text(note(it)).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         }
                         Spacer()
@@ -167,8 +168,8 @@ struct AddTorrentSheet: View {
     private func note(_ it: AddItem) -> String {
         switch it.state {
         case .parsing: return mask(it.raw)
-        case .bad(let m): return m
-        case .fallback(let m): return m
+        case .bad(let m): return m.text
+        case .fallback(let m): return m.text
         case .ok:
             if it.kind == .magnet { return L("The client fetches metadata; files appear after adding") }
             var parts = [it.files.count == 1 ? L("1 file") : L("\(it.files.count) files")]

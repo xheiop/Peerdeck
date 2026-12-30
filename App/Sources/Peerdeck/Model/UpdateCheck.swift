@@ -106,7 +106,7 @@ enum UpdateCheck {
             let (data, response) = try await URLSession.shared.data(for: request)
             return outcome(data: data, status: (response as? HTTPURLResponse)?.statusCode ?? 0, current: current)
         } catch {
-            return .failed(error.localizedDescription)
+            return .failed(L(resource: .system(error)))
         }
     }
 

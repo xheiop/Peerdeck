@@ -99,8 +99,8 @@ struct RetrackerSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(draft.reannounce ? L("Replaced on \(Fmt.torrents(Set(draft.succeeded.map(\.ref)).count)) and reannounced") : L("Replaced on \(Fmt.torrents(Set(draft.succeeded.map(\.ref)).count))"), systemImage: "checkmark.circle.fill")
                 .labelStyle(TintedIconLabel(color: .green))
-            ForEach(draft.failures.prefix(5), id: \.self) { f in
-                Label(f, systemImage: "exclamationmark.triangle.fill").labelStyle(TintedIconLabel(color: .red)).font(.callout)
+            ForEach(Array(draft.failures.prefix(5).enumerated()), id: \.offset) { _, f in
+                Label(f.text, systemImage: "exclamationmark.triangle.fill").labelStyle(TintedIconLabel(color: .red)).font(.callout)
             }
             if draft.failures.count > 5 { Text("…and \(draft.failures.count - 5) more failed").foregroundStyle(.secondary) }
             if draft.mode == .host, let s = draft.siteID, !draft.succeeded.isEmpty {

@@ -9,8 +9,8 @@ struct AddItem: Identifiable, Equatable {
         case parsing
         case ok
         /// 种子链接下载 / 解析失败：把链接直接交给下载器
-        case fallback(String)
-        case bad(String)
+        case fallback(LiveText)
+        case bad(LiveText)
     }
 
     let id = UUID()
@@ -24,6 +24,8 @@ struct AddItem: Identifiable, Equatable {
     var isPrivate = false
     var data: Data?
 
+    /// 没有名称的 magnet 显示占位文字。不存进 name：存下来就不会跟着换语言
+    var displayName: String { name.isEmpty && kind == .magnet ? L("(magnet has no name)") : name }
     var isValid: Bool { if case .ok = state { true } else if case .fallback = state { true } else { false } }
 }
 
@@ -49,7 +51,7 @@ final class AddDraft: Identifiable {
     var tags = ""
     var paused = false
     var busy = false
-    var error: String?
+    var error: LiveText?
     /// 同一个链接不重复下载
     @ObservationIgnored private var cache: [String: AddItem] = [:]
 
@@ -78,7 +80,7 @@ final class AddDraft: Identifiable {
                 item.data = data
                 fill(&item, from: data)
             } else {
-                item.state = .bad(L("Can’t read this file"))
+                item.state = .bad(LiveText(L("Can’t read this file")))
             }
             fileItems.append(item)
         }
@@ -95,7 +97,7 @@ final class AddDraft: Identifiable {
             item.isPrivate = t.isPrivate
             item.state = .ok
         } catch {
-            item.state = .bad(L("Not a valid .torrent file"))
+            item.state = .bad(LiveText(L("Not a valid .torrent file")))
         }
     }
 
@@ -107,7 +109,7 @@ final class AddDraft: Identifiable {
                 let comps = URLComponents(string: raw)
                 let dn = comps?.queryItems?.first { $0.name == "dn" }?.value ?? ""
                 let tr = comps?.queryItems?.first { $0.name == "tr" }?.value ?? ""
-                out.append(AddItem(kind: .magnet, raw: raw, state: .ok, name: dn.isEmpty ? L("(magnet has no name)") : dn, host: hostOf(tr)))
+                out.append(AddItem(kind: .magnet, raw: raw, state: .ok, name: dn, host: hostOf(tr)))
             } else if let url = Self.localTorrent(raw) {
                 // 把 .torrent 拖到文本框上时，TextEditor 自己接住了拖放，插进来的是文件路径
                 var item = AddItem(kind: .file, raw: raw, state: .ok, name: url.lastPathComponent)
@@ -115,7 +117,7 @@ final class AddDraft: Identifiable {
                     item.data = data
                     fill(&item, from: data)
                 } else {
-                    item.state = .bad(L("Can’t read this file"))
+                    item.state = .bad(LiveText(L("Can’t read this file")))
                 }
                 cache[raw] = item
                 out.append(item)
@@ -124,7 +126,7 @@ final class AddDraft: Identifiable {
                 out.append(item)
                 download(item)
             } else {
-                out.append(AddItem(kind: .link, raw: raw, state: .bad(L("Not a magnet or http(s) link, will be skipped"))))
+                out.append(AddItem(kind: .link, raw: raw, state: .bad(LiveText(L("Not a magnet or http(s) link, will be skipped")))))
             }
         }
         linkItems = out
@@ -167,7 +169,7 @@ final class AddDraft: Identifiable {
                 result.kind = .file
             } catch {
                 result.data = nil
-                result.state = .fallback(L("Couldn’t download the torrent file (\(Self.describe(error))). The link will be handed to the client, so files can’t be previewed."))
+                result.state = .fallback(LiveText(L("Couldn’t download the torrent file (\(Self.describe(error))). The link will be handed to the client, so files can’t be previewed.")))
             }
             cache[raw] = result
             if let i = linkItems.firstIndex(where: { $0.id == id }) { linkItems[i] = result }
@@ -177,18 +179,18 @@ final class AddDraft: Identifiable {
 
     enum AddDownloadError: Error { case http(Int), tooLarge, notTorrent }
 
-    static func describe(_ e: Error) -> String {
+    nonisolated static func describe(_ e: any Error) -> String {
         switch e {
         case AddDownloadError.http(let s): s == 401 || s == 403 ? L("HTTP \(s), probably needs a login cookie") : "HTTP \(s)"
         case AddDownloadError.tooLarge: L("File too large")
         case AddDownloadError.notTorrent: L("Didn’t get a torrent file, maybe a login page")
-        case let u as URLError: u.code == .timedOut ? L("Timed out") : u.localizedDescription
+        case let u as URLError: u.code == .timedOut ? L("Timed out") : L(resource: .system(u))
         default: "\(e)"
         }
     }
 
     /// 所有项来自同一个站时，按站点设置的默认服务器推荐
-    private(set) var recommendation = ""
+    private(set) var recommendation: LiveText?
 
     private func recommend() {
         guard let model else { return }
@@ -197,12 +199,13 @@ final class AddDraft: Identifiable {
             let name = model.siteName(sid)
             if let def = model.site(sid)?.defaultServer, model.server(def) != nil {
                 if !serverTouched { server = def }
-                recommendation = L("All from \(name); adding to \(model.server(def)?.config.name ?? def) by default (change in Settings › Sites)")
+                let target = model.server(def)?.config.name ?? def
+                recommendation = LiveText(L("All from \(name); adding to \(target) by default (change in Settings › Sites)"))
             } else {
-                recommendation = L("From \(name). You can set a default server for it in Settings › Sites.")
+                recommendation = LiveText(L("From \(name). You can set a default server for it in Settings › Sites."))
             }
         } else {
-            recommendation = sites.count > 1 ? L("From several sites; using your last choice") : ""
+            recommendation = sites.count > 1 ? LiveText(L("From several sites; using your last choice")) : nil
         }
     }
 
@@ -212,7 +215,7 @@ final class AddDraft: Identifiable {
 
     func submit() async -> Bool {
         guard let model, let rt = model.server(server), let client = rt.client else {
-            error = L("Server is offline")
+            error = LiveText(L("Server is offline"))
             return false
         }
         busy = true
@@ -221,7 +224,7 @@ final class AddDraft: Identifiable {
         let opts = AddOptions(savePath: savePath.isEmpty ? nil : savePath,
                               category: category.isEmpty || rt.config.kind != .qbittorrent ? nil : category,
                               tags: tagList, paused: paused)
-        var added = 0, failed: [String] = []
+        var added = 0, failed: [LiveText] = []
         for item in items where item.isValid {
             do {
                 if let data = item.data {
@@ -231,14 +234,15 @@ final class AddDraft: Identifiable {
                 }
                 added += 1
             } catch {
-                failed.append(Fmt.labeled(item.name.isEmpty ? item.raw : item.name, "\(error)"))
+                failed.append(LiveText(Fmt.labeled(item.displayName.isEmpty ? item.raw : item.displayName, "\(error)")))
             }
         }
         model.prefs.lastAddServer = server
         model.rememberPath(savePath)
         rt.refreshNow()
         if !failed.isEmpty {
-            error = L("\(failed.count) couldn’t be added:") + "\n" + failed.joined(separator: "\n")
+            let lines = failed
+            error = LiveText(L("\(lines.count) couldn’t be added:") + "\n" + lines.map(\.text).joined(separator: "\n"))
             return false
         }
         let fb = items.filter { if case .fallback = $0.state { true } else { false } }.count

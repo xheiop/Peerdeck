@@ -41,7 +41,7 @@ struct BackupSection: View {
     private var exportButton: some View {
         Button("Export Settings…") { showExportOptions = true }
                 .sheet(isPresented: $showExportOptions, onDismiss: { if document != nil { exporting = true } }) {
-                    ExportOptionsSheet(content: model.backupContent) { document = BackupDocument(data: $0) }
+                    ExportOptionsSheet(content: model.backupContent) { document = BackupDocument(data: $0) }.followsAppLanguage()
                 }
                 .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: Self.filename) { result in
                     document = nil

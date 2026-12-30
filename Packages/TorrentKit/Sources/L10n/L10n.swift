@@ -61,4 +61,13 @@ public enum L10n {
 extension LocalizedStringResource {
     /// 不翻译的文字（服务器返回的原文、系统给的错误描述）
     public static func verbatim(_ s: String) -> LocalizedStringResource { "\(s)" }
+
+    /// 系统给的错误描述。`localizedDescription` 的语言在进程启动时就定了，切换语言后会中英混排，
+    /// 所以网络错误改从 CFNetwork 自己的字符串表里按当前语言查；表里没有的错误码用系统原文
+    public static func system(_ error: any Error) -> LocalizedStringResource {
+        guard let e = error as? URLError, let bundle = Bundle(identifier: "com.apple.CFNetwork") else { return .verbatim(error.localizedDescription) }
+        let key = "Err\(e.errorCode)"
+        let r = LocalizedStringResource(String.LocalizationValue(key), table: "Localizable", bundle: .atURL(bundle.bundleURL))
+        return L10n.string(r) == key ? .verbatim(e.localizedDescription) : r
+    }
 }

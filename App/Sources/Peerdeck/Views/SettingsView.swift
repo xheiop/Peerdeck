@@ -57,7 +57,7 @@ private struct ServersTab: View {
             .frame(minWidth: 520, maxWidth: .infinity, maxHeight: .infinity)
         }
         .sheet(isPresented: $adding) {
-            SetupSheet(model: model) { id in selection = id }
+            SetupSheet(model: model) { id in selection = id }.followsAppLanguage()
         }
         .onChange(of: selection) { _, id in if let id, let c = model.server(id)?.config { draft = c } }
         .onAppear {
